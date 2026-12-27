@@ -1,7 +1,16 @@
 [theme]
 base = "light"
-primaryColor = "#257de0"
-textColor = "#191919"
+primaryColor = "#2a4bc4"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f6f8"
+textColor = "#16181d"
+borderColor = "#dfe2e8"
+linkColor = "#2a4bc4"
+# Libertinus continues Linux Libertine, the typeface of Wikipedia's own logo.
+headingFont = "'Libertinus Serif':https://fonts.googleapis.com/css2?family=Libertinus+Serif&display=swap, Georgia, serif"
 
 [browser]
 gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"

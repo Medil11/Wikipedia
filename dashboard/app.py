@@ -1,4 +1,5 @@
 """Reads only the small Parquet marts, so it can be hosted without the warehouse."""
+from html import escape
 from pathlib import Path
 from urllib.parse import quote
 
@@ -9,7 +10,7 @@ import streamlit as st
 MARTS = Path(__file__).resolve().parent.parent / "data" / "marts"
 LANGS = {"en": "English", "de": "German", "fr": "French", "es": "Spanish", "ja": "Japanese",
          "ru": "Russian", "it": "Italian", "pt": "Portuguese", "ar": "Arabic", "zh": "Chinese"}
-BLUE, INK, MUTED, GRID = "#257de0", "#191919", "#666666", "#e7e7e7"
+BLUE, MUTED, GRID = "#2a4bc4", "#5c626e", "#e6e8ec"
 TOP_N = 10
 
 st.set_page_config(page_title="Wikipedia trends", page_icon=":material/trending_up:", layout="wide")
@@ -36,16 +37,26 @@ def styled(chart: alt.Chart | alt.LayerChart, height: int) -> alt.Chart | alt.La
     )
 
 
-def ranked_bars(df: pd.DataFrame, tooltip: list, usual: bool = False):
-    # An explicit order: with sort=None the chart keeps the previous day's order when the day changes.
-    y = alt.Y("article:N", sort=df["article"].tolist(), title=None, axis=alt.Axis(labelLimit=260, labelColor=INK, domain=False))
-    x = alt.X("views:Q", title="Views that day", axis=alt.Axis(format="~s", tickCount=5))
-    base = alt.Chart(df).encode(y=y, tooltip=tooltip)
-    chart = base.mark_bar(color=BLUE, size=16, cornerRadiusEnd=4).encode(x=x)
-    if usual:
-        chart += base.mark_tick(color=INK, thickness=2, size=22).encode(x="usual_views:Q")
-        chart += base.mark_text(align="left", dx=6, color=INK).encode(x="views:Q", text="label:N")
-    return styled(chart, 34 * len(df) + 50)
+def compact(n: float) -> str:
+    return f"{n / 1e6:.1f}M" if n >= 999_500 else f"{n / 1e3:.0f}k" if n >= 9_950 else f"{n:,.0f}"
+
+
+def curve(values: list, css_class: str, stroke: str, fill: str) -> str:
+    """The series as an image that stretches to its box. An <img>, because st.html removes inline SVG."""
+    top, last = max(values) or 1, len(values) - 1
+    points = " L".join(f"{100 * i / last:.2f} {100 - 96 * v / top:.2f}" for i, v in enumerate(values))
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">'
+        f'<path fill="{fill}" d="M0 100 L{points} L100 100Z"/>'
+        f'<path fill="none" stroke="{stroke}" stroke-width="2" vector-effect="non-scaling-stroke" d="M{points}"/></svg>'
+    )
+    return f'<img class="{css_class}" alt="" src="data:image/svg+xml,{quote(svg)}">'
+
+
+def article_link(title: str) -> str:
+    # Titles are written by strangers on the internet, so escape them.
+    url = f"https://{lang}.wikipedia.org/wiki/{quote(title, safe='')}"
+    return f'<a href="{url}" target="_blank" rel="noopener"><bdi>{escape(title.replace("_", " "))}</bdi></a>'
 
 
 def line(df: pd.DataFrame, x: alt.X, tooltip: list):
@@ -57,7 +68,7 @@ def line(df: pd.DataFrame, x: alt.X, tooltip: list):
     return styled(base.mark_line(color=BLUE, strokeWidth=2) + points, 260)
 
 
-st.title("What is the world reading on Wikipedia?")
+st.html(Path(__file__).with_name("style.css"))
 
 if not (MARTS / "spikes.parquet").exists():
     st.info("No data yet. Materialize the assets in Dagster first (see the README).")
@@ -65,42 +76,79 @@ if not (MARTS / "spikes.parquet").exists():
 
 top, spikes = mart("top_articles"), mart("spikes")
 
-left, right, _ = st.columns([1, 1, 2])
-day = left.selectbox("Day (UTC)", sorted(top["date"].unique(), reverse=True), format_func=lambda d: f"{d:%a %d %B %Y}")
-lang = right.selectbox("Wikipedia", list(LANGS), format_func=LANGS.get)
+name_col, day_col, lang_col = st.columns([3, 1, 1], vertical_alignment="center")
+name_col.html('<h1 class="wordmark">Wikipedia trends</h1><p class="tagline">What the world suddenly reads</p>')
+day = day_col.selectbox("Day (UTC)", sorted(top["date"].unique(), reverse=True), format_func=lambda d: f"{d:%d %B %Y}")
+lang = lang_col.selectbox("Wikipedia", list(LANGS), format_func=LANGS.get)
 
-day_spikes = spikes[(spikes["date"] == day) & (spikes["lang"] == lang)].copy()
+day_spikes = spikes[(spikes["date"] == day) & (spikes["lang"] == lang)]
 day_top = top[(top["date"] == day) & (top["lang"] == lang)]
 
-spike_col, top_col = st.columns(2, gap="large")
+hourly = mart("spike_hours")
+hourly = hourly[(hourly["date"] == day) & (hourly["lang"] == lang)]
+
+
+def day_curve(title: str) -> list:
+    return hourly[hourly["title"] == title].set_index("hour")["views"].reindex(range(24), fill_value=0).tolist()
+
+
+# Lead story: the biggest spike or, without one, the most read article.
+if len(day_spikes):
+    lead = day_spikes.iloc[0]
+    values = day_curve(lead["title"])
+    peak = max(range(24), key=values.__getitem__)
+    side = "right" if peak > 14 else "left"
+    offset = 100 - 100 * peak / 23 if side == "right" else 100 * peak / 23
+    st.html(f"""
+    <section class="lead">
+      <p>Biggest spike on {LANGS[lang]} Wikipedia, {day:%d %B %Y}</p>
+      <h2 class="{'long' if len(lead['title']) > 26 else ''}">{article_link(lead["title"])}<sup>[{lead["multiplier"]:,.0f}×]</sup></h2>
+      <p class="facts">{lead["views"]:,} views in one day. The usual is {lead["usual_views"]:,}.</p>
+      <div class="plot">
+        <span class="peak {side}" style="{side}:{offset:.1f}%">{values[peak]:,} views from {peak:02d}:00 to {peak + 1:02d}:00</span>
+        {curve(values, "big", "#ffffff", "#5f7ce6")}
+      </div>
+      <div class="hours"><span>00:00 UTC</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+    </section>""")
+else:
+    lead = day_top.iloc[0]
+    first = spikes["date"].min()
+    reason = (f"Spikes start on {first:%d %B %Y}, once a week of data has set each article's usual level."
+              if day < first else "Nothing spiked on this Wikipedia that day.")
+    st.html(f"""
+    <section class="lead">
+      <p>Most read on {LANGS[lang]} Wikipedia, {day:%d %B %Y}</p>
+      <h2 class="{'long' if len(lead['title']) > 26 else ''}">{article_link(lead["title"])}</h2>
+      <p class="facts">{lead["views"]:,} views in one day</p>
+    </section>""")
+
+spike_col, top_col = st.columns([5, 3], gap="large")
 with spike_col:
-    st.subheader("Sudden spikes")
-    st.caption("At least 5 times the article's usual views. The black mark is the usual level.")
     if len(day_spikes):
-        day_spikes["label"] = day_spikes["multiplier"].map("{:,.0f}×".format)
-        st.altair_chart(ranked_bars(day_spikes.head(TOP_N), usual=True, tooltip=[
-            alt.Tooltip("article", title="Article"),
-            alt.Tooltip("views", title="Views", format=","),
-            alt.Tooltip("usual_views", title="Usual views", format=","),
-            alt.Tooltip("label", title="Times usual"),
-        ]), width="stretch")
-    elif day < spikes["date"].min():
-        st.info(f"Spikes start on {spikes['date'].min():%d %B %Y}: the first week of data sets the usual level.")
+        rows = "".join(
+            f'<li><span class="name">{article_link(r.title)}<sup>[{r.multiplier:,.0f}×]</sup></span>'
+            f'{curve(day_curve(r.title), "ridge", "#16181d", "#ffffff")}<span class="num">{compact(r.views)}</span></li>'
+            for r in day_spikes.head(12).itertuples()
+        )
+        st.html(f"""<h3>How the day unfolded</h3>
+        <p class="note">The biggest spikes, hour by hour. [{lead["multiplier"]:,.0f}×] means {lead["multiplier"]:,.0f} times the usual views. Each curve is scaled to its own peak.</p>
+        <ol class="ridges">{rows}</ol>
+        <div class="ridge-hours"><span>00:00</span><span>12:00</span><span>24:00</span></div>""")
     else:
-        st.info("Nothing spiked on this Wikipedia that day.")
-
+        st.html(f'<h3>How the day unfolded</h3><p class="note">{reason}</p>')
 with top_col:
-    st.subheader("Most read")
-    st.caption("Total views, desktop and mobile. Suspected bot traffic is left out.")
-    st.altair_chart(ranked_bars(day_top.head(TOP_N), tooltip=[
-        alt.Tooltip("article", title="Article"), alt.Tooltip("views", title="Views", format=","),
-    ]), width="stretch")
+    biggest = day_top["views"].max()
+    rows = "".join(
+        f'<li><span class="rank">{r.rank}</span><span class="name">{article_link(r.title)}</span>'
+        f'<span class="num">{compact(r.views)}</span><i style="width:{100 * r.views / biggest:.1f}%"></i></li>'
+        for r in day_top.head(12).itertuples()
+    )
+    st.html(f"""<h3>Most read</h3>
+    <p class="note">All views that day. Suspected bot traffic is left out.</p><ol class="top">{rows}</ol>""")
 
-st.subheader("Look closer at one article")
+st.html("<h3>Follow one article</h3>")
 choices = pd.concat([day_spikes, day_top])["article"].drop_duplicates()
-article = st.selectbox("Article", choices)
-title = article.replace(" ", "_")
-st.markdown(f"[Read it on Wikipedia](https://{lang}.wikipedia.org/wiki/{quote(title, safe='')})")
+article = st.selectbox("Article", choices, key=f"article-{day:%Y%m%d}-{lang}")
 
 
 def pick(name: str) -> pd.DataFrame:
