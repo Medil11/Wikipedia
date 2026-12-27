@@ -1,6 +1,7 @@
 """Download Wikipedia's hourly page-view files and keep one compact Parquet file per day."""
 import os
 import shutil
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -101,3 +102,16 @@ def ingest_day(day: date, raw_dir: Path = RAW_DIR) -> dict:
         [out.as_posix()],
     ).fetchone()
     return {"rows": rows, "articles": articles, "views": views, "mb": out.stat().st_size / 1e6}
+
+
+def is_published(day: date) -> bool:
+    for hour in range(24):
+        r = requests.head(hour_url(day, hour), headers={"User-Agent": USER_AGENT}, timeout=30)
+        if r.status_code == 404:
+            return False
+        r.raise_for_status()
+    return True
+
+
+if __name__ == "__main__":  # python -m wiki_trends.ingest 2026-12-26: are all 24 files there?
+    sys.exit(0 if is_published(date.fromisoformat(sys.argv[1])) else 3)  # 3: not yet; 1 would look like a crash

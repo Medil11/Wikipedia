@@ -49,6 +49,10 @@ def matches_official_api() -> dg.AssetCheckResult:
         f"Main_Page/daily/{stamp}/{stamp}",
         headers={"User-Agent": USER_AGENT}, timeout=30,
     )
+    if r.status_code == 404:  # the API can lag behind the files by a few hours
+        return dg.AssetCheckResult(
+            passed=False, severity=dg.AssetCheckSeverity.WARN, metadata={"day": day, "note": "not in the API yet"}
+        )
     r.raise_for_status()
     official = r.json()["items"][0]["views"]
     return dg.AssetCheckResult(

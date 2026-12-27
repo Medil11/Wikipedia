@@ -1,0 +1,93 @@
+name: daily update
+
+on:
+  schedule:
+    # Files are usually complete by 03:00 UTC. The later runs only matter when Wikimedia is late.
+    - cron: "17 4,10,16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write # to upload files to the "data" release
+
+concurrency:
+  group: daily-update # never two at once: Wikimedia allows 3 connections per IP address
+
+env:
+  FIRST_DAY: "2026-12-13"
+  WINDOW_DAYS: 42 # 28 days of history behind each of the newest 14 days
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180 # a normal run is minutes; the first one downloads every day
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e .
+
+      - name: Is there a new, complete day?
+        id: plan
+        run: |
+          end=$(date -u -d yesterday +%F)
+          start=$(date -u -d "$end -$((WINDOW_DAYS - 1)) days" +%F)
+          if [[ "$start" < "$FIRST_DAY" ]]; then start=$FIRST_DAY; fi
+          echo "start=$start" >> "$GITHUB_OUTPUT"
+          echo "end=$end" >> "$GITHUB_OUTPUT"
+
+          gh release view data > /dev/null 2>&1 || gh release create data --latest=false \
+            --title "Data" --notes "Written by the daily update workflow. One raw file per day, plus the dashboard's files."
+          gh release view data --json assets --jq '.assets[].name' > published.txt
+
+          if grep -qx "$end.parquet" published.txt; then
+            echo "::notice::$end is already published"
+            exit
+          fi
+          code=0
+          python -m wiki_trends.ingest "$end" || code=$?
+          case $code in
+            0) echo "run=true" >> "$GITHUB_OUTPUT" ;;
+            3) echo "::warning::Wikimedia has not published all of $end yet; the next scheduled run tries again" ;;
+            *) exit "$code" ;;
+          esac
+
+      - name: Restore the days we already have
+        if: steps.plan.outputs.run
+        run: |
+          day=${{ steps.plan.outputs.start }}
+          while [[ ! "$day" > "${{ steps.plan.outputs.end }}" ]]; do
+            if grep -qx "$day.parquet" published.txt; then
+              mkdir -p "data/raw/date=$day"
+              gh release download data --pattern "$day.parquet" --output "data/raw/date=$day/pageviews.parquet"
+            fi
+            day=$(date -u -d "$day +1 day" +%F)
+          done
+
+      - name: Run the pipeline
+        if: steps.plan.outputs.run
+        env:
+          DAGSTER_HOME: ${{ github.workspace }}/.dagster
+        run: |
+          dbt parse --project-dir dbt --profiles-dir dbt
+          dagster asset materialize -m wiki_trends.definitions --select "raw_pageviews,kind:dbt" \
+            --partition-range "${{ steps.plan.outputs.start }}...${{ steps.plan.outputs.end }}"
+
+      # Reached only if every test passed. The raw day goes last: it is what marks the day as done.
+      - name: Publish
+        if: steps.plan.outputs.run
+        run: |
+          for mart in spike_hours article_history spikes top_articles; do
+            gh release upload data "data/marts/$mart.parquet" --clobber
+          done
+          for dir in data/raw/date=*; do
+            day=${dir#*date=}
+            if ! grep -qx "$day.parquet" published.txt; then
+              cp "$dir/pageviews.parquet" "$day.parquet"
+              gh release upload data "$day.parquet"
+            fi
+          done
+          echo "Published up to ${{ steps.plan.outputs.end }}" >> "$GITHUB_STEP_SUMMARY"
