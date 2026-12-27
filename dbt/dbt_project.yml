@@ -17,4 +17,6 @@ vars:
   spike_multiplier: 5     # views must be at least this many times the usual level
   baseline_days: 28       # "usual" = median of up to this many earlier days
   min_history_days: 7     # no verdict until this many earlier days are loaded
+  period_multiplier: 2    # the same for months and years, which move more slowly than days
+  min_list_size: 900      # Wikimedia's monthly lists hold about 1000 articles
   baseline_floor: 100     # ingestion drops articles below 100 views/day, so "absent" means "under 100"

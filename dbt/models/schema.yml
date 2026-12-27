@@ -16,6 +16,13 @@ sources:
               - accepted_values:
                   arguments:
                     values: [en, de, fr, es, ja, ru, it, pt, ar, zh]
+      - name: raw_monthly_top
+        description: Official top-1000 list per month and language, written by wiki_trends/monthly.py.
+        config:
+          external_location: "read_parquet('{{ env_var('WIKI_DATA_DIR', '../data') }}/raw_monthly/*.parquet', hive_partitioning = false)"
+          meta:
+            dagster:
+              asset_key: [raw_monthly_top]
 
 models:
   - name: stg_pageviews
@@ -37,6 +44,22 @@ models:
       - name: extra_views
         data_tests: [not_null]
 
+  - name: fct_article_monthly
+    description: One row per month, language and article on the official top-1000 list.
+  - name: fct_article_periods
+    description: Months and years, each compared with its usual level.
+    columns:
+      - name: usual_views
+        data_tests: [not_null]
+      - name: is_minimum
+        data_tests: [not_null]
+
+  - name: mart_period_top
+    description: The 50 most-read articles per month or year and language.
+  - name: mart_period_spikes
+    description: The 50 biggest jumps per month or year and language, by extra views.
+  - name: mart_period_curves
+    description: Monthly views behind each of those jumps.
   - name: mart_top_articles
     description: The 50 most-read articles per date and language.
   - name: mart_spikes

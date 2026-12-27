@@ -9,7 +9,7 @@ from pathlib import Path
 import duckdb
 import pytest
 
-from wiki_trends import ingest
+from wiki_trends import ingest, monthly
 
 DBT_DIR = ingest.ROOT / "dbt"
 FIRST_DAY = date(2026, 1, 1)
@@ -33,8 +33,44 @@ def fake_download(url: str, dest: Path) -> None:
     dest.write_bytes(gzip.compress("\n".join(lines).encode()))
 
 
+def fake_top(lang: str, access: str, month: date) -> list[dict]:
+    share = 1 if access == "all-access" else 0.8
+    views = {"Main_Page": 9_000_000, "Steady": 5000, f"Deaths_in_{month.year}": 5000, "Lowest": 1000}
+    if month == date(2025, 6, 1):
+        views["Movie:_\"The_Sequel\""] = 30_000  # off the list, so under 1000, in every other month
+    return [{"article": title, "views": int(v * share)} for title, v in views.items()]
+
+
+def test_only_complete_months_are_fetched():
+    assert monthly.complete_months(date(2024, 3, 31)) == [date(2024, 1, 1), date(2024, 2, 1)]
+    assert monthly.complete_months(date(2024, 4, 1))[-1] == date(2024, 3, 1)
+
+
+def test_false_not_found_is_retried_and_never_saved(tmp_path, monkeypatch):
+    calls = []
+
+    def flaky(lang, access, month):
+        calls.append((lang, access, month))
+        if (lang, access) == ("ar", "all-access") and calls.count(calls[-1]) == 1:
+            raise ingest.NotPublishedYet("a false 404")
+        return fake_top(lang, access, month)
+
+    monkeypatch.setattr(monthly, "fetch_top", flaky)
+    monkeypatch.setattr(monthly.time, "sleep", lambda seconds: None)
+    january = tmp_path / "raw_monthly" / "monthly-2024-01.parquet"
+    assert monthly.ingest_all_months(date(2024, 2, 1), tmp_path / "raw_monthly") == ["2024-01"]
+    assert not january.exists()
+    assert monthly.ingest_all_months(date(2024, 3, 1), tmp_path / "raw_monthly") == ["2024-02"]
+    assert january.exists()
+    assert calls.count(("en", "all-access", date(2024, 1, 1))) == 1  # lists we already have are not asked for again
+
+
 def test_end_to_end(tmp_path, monkeypatch):
     monkeypatch.setattr(ingest, "download", fake_download)
+    monkeypatch.setattr(monthly, "fetch_top", fake_top)
+    for month in monthly.complete_months(date(2025, 8, 1)):  # January 2024 to July 2025
+        if month != date(2024, 2, 1):
+            monthly.ingest_month(month, tmp_path / "raw_monthly")
     for day in DAYS:
         ingest.ingest_day(day, tmp_path / "raw")
     (tmp_path / "marts").mkdir()
@@ -52,16 +88,29 @@ def test_end_to_end(tmp_path, monkeypatch):
         with duckdb.connect(str(tmp_path / "warehouse.duckdb"), read_only=True) as con:
             return con.execute(sql).fetchall()
 
-    dbt_build()
+    small_lists = ("--vars", '{"min_list_size": 3}')
+    dbt_build(*small_lists)
     articles = {t for (t,) in query("select distinct title from fct_article_daily")}
     assert articles == {"Steady", 'Movie:_"The_Sequel"', "Bot_target"}
 
     spikes = duckdb.sql(f"select date, title, views, usual_views from '{tmp_path.as_posix()}/marts/spikes.parquet'").fetchall()
     assert spikes == [(DAYS[-1], 'Movie:_"The_Sequel"', 23 * 2000 + 20, 480)]
 
+    # "Usual" is the list floor of 1000: a year ago for the month, and the same 6 loaded months for the year so far.
+    jumps = duckdb.connect().execute(
+        "select period, date, views, usual_views, is_minimum "
+        f"from '{tmp_path.as_posix()}/marts/period_spikes.parquet' where lang = 'en' order by period"
+    ).fetchall()
+    assert jumps == [("month", date(2025, 6, 1), 30_000, 1000, True), ("year", date(2025, 1, 1), 30_000, 6000, True)]
+
+    # February 2024 is missing, so the year is compared over 6 months and "Steady" must not look like growth.
+    steady = query("select views, usual_views, multiplier from fct_article_periods "
+                   "where period = 'year' and lang = 'ar' and title = 'Steady'")
+    assert steady == [(35_000, 30_000, 1.0)]
+
     # Reloading one date must replace it, not duplicate it or touch the others.
     before = query("select * from fct_article_daily order by all")
-    dbt_build("--vars", '{"start_date": "2026-01-03", "end_date": "2026-01-03"}')
+    dbt_build("--vars", '{"start_date": "2026-01-03", "end_date": "2026-01-03", "min_list_size": 3}')
     assert query("select * from fct_article_daily order by all") == before
 
 

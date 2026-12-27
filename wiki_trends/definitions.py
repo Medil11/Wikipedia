@@ -7,6 +7,7 @@ import duckdb
 import requests
 from dagster_dbt import DbtCliResource, DbtProject, dbt_assets
 
+from wiki_trends import monthly
 from wiki_trends.ingest import RAW_DIR, ROOT, USER_AGENT, NotPublishedYet, ingest_day
 
 daily = dg.DailyPartitionsDefinition(start_date="2026-12-01")
@@ -33,6 +34,13 @@ def raw_pageviews(context: dg.AssetExecutionContext) -> dg.MaterializeResult:
     return dg.MaterializeResult(
         metadata={"rows": sum(s["rows"] for s in stats.values()), "days": dg.MetadataValue.json(stats)}
     )
+
+
+@dg.asset(group_name="ingest", kinds={"python", "parquet"})
+def raw_monthly_top() -> dg.MaterializeResult:
+    """Official top-1000 lists for every complete month since 2024. Only missing months are fetched."""
+    missing = monthly.ingest_all_months(datetime.now(timezone.utc).date())
+    return dg.MaterializeResult(metadata={"missing_months": ", ".join(missing) or "none"})
 
 
 @dg.asset_check(asset=raw_pageviews)
@@ -73,7 +81,7 @@ def dbt_models(context: dg.AssetExecutionContext, dbt: DbtCliResource):
 daily_job = dg.define_asset_job("daily_trends", selection="*", partitions_def=daily)
 
 defs = dg.Definitions(
-    assets=[raw_pageviews, dbt_models],
+    assets=[raw_pageviews, raw_monthly_top, dbt_models],
     asset_checks=[matches_official_api],
     jobs=[daily_job],
     # Files are normally complete about 2 hours after midnight UTC; late ones are retried hourly.

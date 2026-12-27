@@ -4,7 +4,7 @@ on:
   schedule:
     # Files are usually complete by 03:00 UTC. The later runs only matter when Wikimedia is late.
     - cron: "17 4,10,16 * * *"
-  workflow_dispatch:
+  workflow_dispatch: # a manual run rebuilds and republishes even if the day is already there
 
 permissions:
   contents: write # to upload files to the "data" release
@@ -43,7 +43,7 @@ jobs:
             --title "Data" --notes "Written by the daily update workflow. One raw file per day, plus the dashboard's files."
           gh release view data --json assets --jq '.assets[].name' > published.txt
 
-          if grep -qx "$end.parquet" published.txt; then
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]] && grep -qx "$end.parquet" published.txt; then
             echo "::notice::$end is already published"
             exit
           fi
@@ -66,6 +66,9 @@ jobs:
             fi
             day=$(date -u -d "$day +1 day" +%F)
           done
+          if grep -q '^monthly-' published.txt; then
+            gh release download data --pattern 'monthly-*.parquet' --dir data/raw_monthly
+          fi
 
       - name: Run the pipeline
         if: steps.plan.outputs.run
@@ -73,15 +76,18 @@ jobs:
           DAGSTER_HOME: ${{ github.workspace }}/.dagster
         run: |
           dbt parse --project-dir dbt --profiles-dir dbt
-          dagster asset materialize -m wiki_trends.definitions --select "raw_pageviews,kind:dbt" \
+          dagster asset materialize -m wiki_trends.definitions --select "raw_pageviews,raw_monthly_top,kind:dbt" \
             --partition-range "${{ steps.plan.outputs.start }}...${{ steps.plan.outputs.end }}"
 
       # Reached only if every test passed. The raw day goes last: it is what marks the day as done.
       - name: Publish
         if: steps.plan.outputs.run
         run: |
-          for mart in spike_hours article_history spikes top_articles; do
+          for mart in period_curves period_spikes period_top spike_hours article_history spikes top_articles; do
             gh release upload data "data/marts/$mart.parquet" --clobber
+          done
+          for file in data/raw_monthly/*.parquet; do
+            grep -qx "$(basename "$file")" published.txt || gh release upload data "$file"
           done
           for dir in data/raw/date=*; do
             day=${dir#*date=}
