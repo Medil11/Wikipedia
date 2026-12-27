@@ -8,6 +8,4 @@ dbt/target/
 dbt/logs/
 dbt/.user.yml
 logs/
-# The warehouse is rebuildable; only the small marts are committed, to feed the hosted dashboard.
-data/*
-!data/marts/
+data/

@@ -17,7 +17,8 @@ On 23 December 2026, English views of *Clint Eastwood* went from about 10,600 a 
 between 02:00 and 03:00 UTC. The articles about his family and films spiked with him, and so did his page in
 most of the other languages.
 
-Dagster runs all of it, one partition per UTC day. DuckDB is the warehouse and dbt holds the SQL.
+Dagster runs the steps, one partition per UTC day. DuckDB is the warehouse and dbt holds the SQL. GitHub Actions
+starts it every day, so nothing depends on a computer being left on.
 
 ## Run it
 
@@ -32,7 +33,7 @@ dagster dev                           # http://localhost:3000
 streamlit run dashboard/app.py        # in a second terminal, http://localhost:8501
 ```
 
-In Dagster, turn on the `daily_trends` schedule to load each new day at 06:00 UTC.
+The dashboard shows the published data until you have loaded some of your own into `data/`.
 
 **Load past dates (backfill).** In the UI, choose *Materialize* and a date range, or:
 
@@ -56,7 +57,7 @@ Wikimedia asks clients to identify themselves: set `WIKI_USER_AGENT` to a name a
 - **Backfills can run in any order.** Reloading a date replaces that date. Spikes are recalculated in full,
   because loading an old day changes the baseline of the days after it.
 - **Late files are expected.** On 20 December 2026 files arrived about 15 hours late. A missing recent hour
-  is retried every hour; a day is only written once all 24 hours are there.
+  is retried later; a day is only written once all 24 hours are there.
 - **Suspected bots are flagged, not deleted.** People read on phones and computers. An article read almost
   only on one of them (`.xxx` was 98% mobile) is kept in the warehouse but left out of the charts. This is a
   rule of thumb and will sometimes be wrong.
@@ -75,10 +76,21 @@ Wikimedia asks clients to identify themselves: set `WIKI_USER_AGENT` to a name a
 - Articles under 100 views in a day are not stored, so their level is treated as "at most 100".
 - DuckDB allows one writer, so runs queue. That suits one machine, not a team.
 
-## The live dashboard
+## How it stays up to date
 
-[wikipedia-trends.streamlit.app](https://wikipedia-trends.streamlit.app/) runs `dashboard/app.py` on Streamlit Community Cloud. It reads only the
-small files in `data/marts/`, so it shows the days in the latest commit and updates when new marts are pushed.
+[`daily.yml`](.github/workflows/daily.yml) runs on GitHub Actions at 04:17, 10:17 and 16:17 UTC. If yesterday is already
+published, or Wikimedia is late, it stops within a minute or two. Otherwise it:
+
+1. restores the days it already has from the [`data` release](https://github.com/Medil11/Wikipedia/releases/tag/data)
+   and downloads only the missing ones from Wikimedia
+2. rebuilds the warehouse from the last 42 days and runs every test
+3. publishes the dashboard's files, unless a test failed (the API comparison and the traffic-drop test only warn)
+
+The runner keeps nothing between runs, so every result can be rebuilt from the raw days in the release. Data lives
+in a release rather than in commits because rewriting binary files daily would bloat the repository.
+
+The [live dashboard](https://wikipedia-trends.streamlit.app/) runs `dashboard/app.py` on Streamlit Community Cloud
+and reads those published files, so it shows the last 42 days.
 
 ## Windows note
 

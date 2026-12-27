@@ -1,4 +1,4 @@
-"""Reads only the small Parquet marts, so it can be hosted without the warehouse."""
+"""Reads only the small Parquet marts, so it needs neither the warehouse nor the pipeline."""
 from html import escape
 from pathlib import Path
 from urllib.parse import quote
@@ -8,24 +8,21 @@ import pandas as pd
 import streamlit as st
 
 MARTS = Path(__file__).resolve().parent.parent / "data" / "marts"
+PUBLISHED = "https://github.com/Medil11/Wikipedia/releases/download/data"
 LANGS = {"en": "English", "de": "German", "fr": "French", "es": "Spanish", "ja": "Japanese",
          "ru": "Russian", "it": "Italian", "pt": "Portuguese", "ar": "Arabic", "zh": "Chinese"}
 BLUE, MUTED, GRID = "#2a4bc4", "#5c626e", "#e6e8ec"
-TOP_N = 10
 
 st.set_page_config(page_title="Wikipedia trends", page_icon=":material/trending_up:", layout="wide")
 
 
-@st.cache_data
-def load(name: str, modified: float) -> pd.DataFrame:  # `modified` refreshes the cache after a run
-    df = pd.read_parquet(MARTS / f"{name}.parquet")
+@st.cache_data(ttl="10m", show_spinner="Loading the latest data")
+def mart(name: str) -> pd.DataFrame:
+    # Your own pipeline run if there is one, otherwise the files the daily workflow publishes.
+    df = pd.read_parquet(f"{MARTS if (MARTS / 'spikes.parquet').exists() else PUBLISHED}/{name}.parquet")
     df["date"] = pd.to_datetime(df["date"])
     df["article"] = df["title"].str.replace("_", " ")
     return df
-
-
-def mart(name: str) -> pd.DataFrame:
-    return load(name, (MARTS / f"{name}.parquet").stat().st_mtime)
 
 
 def styled(chart: alt.Chart | alt.LayerChart, height: int) -> alt.Chart | alt.LayerChart:
@@ -53,6 +50,13 @@ def curve(values: list, css_class: str, stroke: str, fill: str) -> str:
     return f'<img class="{css_class}" alt="" src="data:image/svg+xml,{quote(svg)}">'
 
 
+def hour_labels(values: list) -> str:
+    """One invisible strip per hour that shows its exact number on hover or tap."""
+    return '<span class="hours-hover">' + "".join(
+        f"<span><b>{v:,} views, {h:02d}:00 to {h + 1:02d}:00</b></span>" for h, v in enumerate(values)
+    ) + "</span>"
+
+
 def article_link(title: str) -> str:
     # Titles are written by strangers on the internet, so escape them.
     url = f"https://{lang}.wikipedia.org/wiki/{quote(title, safe='')}"
@@ -70,16 +74,24 @@ def line(df: pd.DataFrame, x: alt.X, tooltip: list):
 
 st.html(Path(__file__).with_name("style.css"))
 
-if not (MARTS / "spikes.parquet").exists():
-    st.info("No data yet. Materialize the assets in Dagster first (see the README).")
-    st.stop()
-
 top, spikes = mart("top_articles"), mart("spikes")
 
-name_col, day_col, lang_col = st.columns([3, 1, 1], vertical_alignment="center")
-name_col.html('<h1 class="wordmark">Wikipedia trends</h1><p class="tagline">What the world suddenly reads</p>')
-day = day_col.selectbox("Day (UTC)", sorted(top["date"].unique(), reverse=True), format_func=lambda d: f"{d:%d %B %Y}")
-lang = lang_col.selectbox("Wikipedia", list(LANGS), format_func=LANGS.get)
+days = sorted(top["date"].unique(), reverse=True)
+
+
+def move(step: int) -> None:
+    st.session_state.day = days[days.index(st.session_state.day) + step]
+
+
+name_col, controls = st.columns([1, 1], vertical_alignment="bottom")
+name_col.html("""<h1 class="wordmark">Wikipedia trends</h1>
+<p class="tagline">Each day, the articles that jumped furthest above their usual number of readers</p>""")
+with controls.container(horizontal=True, vertical_alignment="bottom", horizontal_alignment="right"):
+    # Bound to the address bar, so any day can be bookmarked or shared.
+    lang = st.selectbox("Wikipedia", list(LANGS), format_func=LANGS.get, key="wiki", bind="query-params", width=140)
+    day = st.selectbox("Day (UTC)", days, format_func=lambda d: f"{d:%d %B %Y}", key="day", bind="query-params", width=180)
+    st.button("Earlier", icon=":material/chevron_left:", on_click=move, args=[1], disabled=day == days[-1])
+    st.button("Later", icon=":material/chevron_right:", icon_position="right", on_click=move, args=[-1], disabled=day == days[0])
 
 day_spikes = spikes[(spikes["date"] == day) & (spikes["lang"] == lang)]
 day_top = top[(top["date"] == day) & (top["lang"] == lang)]
@@ -103,10 +115,10 @@ if len(day_spikes):
     <section class="lead">
       <p>Biggest spike on {LANGS[lang]} Wikipedia, {day:%d %B %Y}</p>
       <h2 class="{'long' if len(lead['title']) > 26 else ''}">{article_link(lead["title"])}<sup>[{lead["multiplier"]:,.0f}×]</sup></h2>
-      <p class="facts">{lead["views"]:,} views in one day. The usual is {lead["usual_views"]:,}.</p>
+      <p class="facts">{lead["views"]:,} views in one day, {lead["multiplier"]:,.0f} times its usual {lead["usual_views"]:,}</p>
       <div class="plot">
         <span class="peak {side}" style="{side}:{offset:.1f}%">{values[peak]:,} views from {peak:02d}:00 to {peak + 1:02d}:00</span>
-        {curve(values, "big", "#ffffff", "#5f7ce6")}
+        {curve(values, "big", "#ffffff", "#5f7ce6")}{hour_labels(values)}
       </div>
       <div class="hours"><span>00:00 UTC</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
     </section>""")
@@ -127,11 +139,12 @@ with spike_col:
     if len(day_spikes):
         rows = "".join(
             f'<li><span class="name">{article_link(r.title)}<sup>[{r.multiplier:,.0f}×]</sup></span>'
-            f'{curve(day_curve(r.title), "ridge", "#16181d", "#ffffff")}<span class="num">{compact(r.views)}</span></li>'
+            f'<span class="shape">{curve(day_curve(r.title), "ridge", "#16181d", "#ffffff")}{hour_labels(day_curve(r.title))}</span>'
+            f'<span class="num">{compact(r.views)}</span></li>'
             for r in day_spikes.head(12).itertuples()
         )
         st.html(f"""<h3>How the day unfolded</h3>
-        <p class="note">The biggest spikes, hour by hour. [{lead["multiplier"]:,.0f}×] means {lead["multiplier"]:,.0f} times the usual views. Each curve is scaled to its own peak.</p>
+        <p class="note">The biggest spikes, hour by hour. [{lead["multiplier"]:,.0f}×] means {lead["multiplier"]:,.0f} times the usual views. Each curve is scaled to its own peak; point at it for exact numbers.</p>
         <ol class="ridges">{rows}</ol>
         <div class="ridge-hours"><span>00:00</span><span>12:00</span><span>24:00</span></div>""")
     else:
@@ -146,40 +159,21 @@ with top_col:
     st.html(f"""<h3>Most read</h3>
     <p class="note">All views that day. Suspected bot traffic is left out.</p><ol class="top">{rows}</ol>""")
 
-st.html("<h3>Follow one article</h3>")
+st.html("<h3>Before and after</h3><p class='note'>Did it fade in a day, or last? Pick any article from the lists above.</p>")
 choices = pd.concat([day_spikes, day_top])["article"].drop_duplicates()
 article = st.selectbox("Article", choices, key=f"article-{day:%Y%m%d}-{lang}")
-
-
-def pick(name: str) -> pd.DataFrame:
-    df = mart(name)
-    return df[(df["lang"] == lang) & (df["article"] == article)]
-
-
-history_col, hours_col = st.columns(2, gap="large")
-with history_col:
-    st.markdown("**Views per day**")
-    # Days under 100 views are not stored; show them as 0 instead of joining the line across them.
-    days = pd.DataFrame({"date": sorted(top["date"].unique())})
-    history = days.merge(pick("article_history")[["date", "views"]], how="left").fillna({"views": 0})
-    st.altair_chart(line(history, alt.X("date:T", title=None, axis=alt.Axis(format="%d %b", grid=False, tickCount=7)), [
-        alt.Tooltip("date:T", title="Day", format="%d %b %Y"), alt.Tooltip("views", title="Views", format=","),
-    ]), width="stretch")
-with hours_col:
-    st.markdown("**Hour by hour on the selected day (UTC)**")
-    hours = pick("spike_hours")
-    hours = hours[hours["date"] == day]
-    if len(hours):
-        hours = pd.DataFrame({"hour": range(24)}).merge(hours[["hour", "views"]], how="left").fillna({"views": 0})
-        st.altair_chart(line(hours, alt.X("hour:Q", title="Hour", scale=alt.Scale(domain=[0, 23]), axis=alt.Axis(grid=False, tickCount=12)), [
-            alt.Tooltip("hour", title="Hour"), alt.Tooltip("views", title="Views", format=","),
-        ]), width="stretch")
-    else:
-        st.info("Hourly detail is kept for spiking articles only.")
+history = mart("article_history")
+history = history[(history["lang"] == lang) & (history["article"] == article)]
+# Days under 100 views are not stored; show them as 0 instead of joining the line across them.
+history = pd.DataFrame({"date": days}).merge(history[["date", "views"]], how="left").fillna({"views": 0})
+st.altair_chart(line(history, alt.X("date:T", title=None, axis=alt.Axis(format="%d %b", grid=False, tickCount=7)), [
+    alt.Tooltip("date:T", title="Day", format="%d %b %Y"), alt.Tooltip("views", title="Views", format=","),
+]), width="stretch")
 
 with st.expander("See the numbers as tables"):
     st.dataframe(day_spikes[["rank", "article", "views", "usual_views", "multiplier", "peak_hour"]], hide_index=True,
                  column_config={"multiplier": st.column_config.NumberColumn(format="%.1f×")})
     st.dataframe(day_top[["rank", "article", "views"]], hide_index=True)
 
-st.caption("Source: Wikimedia pageview files (CC0).")
+st.caption("Updated daily from Wikimedia's public page-view files (CC0). "
+           "[How it works](https://github.com/Medil11/Wikipedia)")
