@@ -67,6 +67,7 @@ jobs:
             day=$(date -u -d "$day +1 day" +%F)
           done
           if grep -q '^monthly-' published.txt; then
+            mkdir -p data/raw_monthly
             gh release download data --pattern 'monthly-*.parquet' --dir data/raw_monthly
           fi
 

@@ -36,7 +36,8 @@ def raw_pageviews(context: dg.AssetExecutionContext) -> dg.MaterializeResult:
     )
 
 
-@dg.asset(group_name="ingest", kinds={"python", "parquet"})
+# The policy lets this run together with a range of days, as the GitHub workflow does.
+@dg.asset(group_name="ingest", kinds={"python", "parquet"}, backfill_policy=dg.BackfillPolicy.single_run())
 def raw_monthly_top() -> dg.MaterializeResult:
     """Official top-1000 lists for every complete month since 2024. Only missing months are fetched."""
     missing = monthly.ingest_all_months(datetime.now(timezone.utc).date())
