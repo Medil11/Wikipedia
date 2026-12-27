@@ -2,6 +2,8 @@
 
 **What does the world read about, and what suddenly spikes?**
 
+**[Open the live dashboard](https://wikipedia-trends.streamlit.app/)**
+
 ![How it works: Wikimedia files, daily Parquet, dbt and DuckDB, spike detection, Streamlit dashboard, run daily by Dagster](docs/how-it-works.svg)
 
 A daily data pipeline over Wikimedia's hourly page-view files, about 1 GB a day covering every Wikipedia. It
@@ -9,7 +11,7 @@ keeps ten languages, removes everything that is not an article, and finds what s
 
 ## What it found
 
-![Dashboard for 23 December 2026: Clint Eastwood at 390 times his usual views](docs/dashboard.jpg)
+[![Dashboard for 23 December 2026: Clint Eastwood at 390 times his usual views](docs/dashboard.jpg)](https://wikipedia-trends.streamlit.app/)
 
 On 23 December 2026, English views of *Clint Eastwood* went from about 10,600 a day to 4.1 million, peaking
 between 02:00 and 03:00 UTC. The articles about his family and films spiked with him, and so did his page in
@@ -73,12 +75,14 @@ Wikimedia asks clients to identify themselves: set `WIKI_USER_AGENT` to a name a
 - Articles under 100 views in a day are not stored, so their level is treated as "at most 100".
 - DuckDB allows one writer, so runs queue. That suits one machine, not a team.
 
-## If you host the dashboard
+## The live dashboard
 
-It reads only `data/marts/`, which is small enough to commit. On Streamlit Community Cloud, point the app at
-`dashboard/app.py`. The hosted copy updates when you commit new marts.
+[wikipedia-trends.streamlit.app](https://wikipedia-trends.streamlit.app/) runs `dashboard/app.py` on Streamlit Community Cloud. It reads only the
+small files in `data/marts/`, so it shows the days in the latest commit and updates when new marts are pushed.
 
-On Windows, if Smart App Control blocks a DLL when dbt starts, run `pip uninstall sqlglotc`. It is an optional
+## Windows note
+
+If Smart App Control blocks a DLL when dbt starts, run `pip uninstall sqlglotc`. It is an optional
 speed-up and dbt works without it.
 
 Data: [Wikimedia pageviews](https://dumps.wikimedia.org/other/pageviews/readme.html), CC0.
