@@ -1,0 +1,73 @@
+version: 2
+
+sources:
+  - name: wikimedia
+    tables:
+      - name: raw_pageviews
+        description: One Parquet file per UTC day, written by wiki_trends/ingest.py.
+        config:
+          external_location: "read_parquet('{{ env_var('WIKI_DATA_DIR', '../data') }}/raw/*/pageviews.parquet', hive_partitioning = true)"
+          meta:
+            dagster:
+              asset_key: [raw_pageviews]
+        columns:
+          - name: lang
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: [en, de, fr, es, ja, ru, it, pt, ar, zh]
+
+models:
+  - name: stg_pageviews
+    description: Hourly article views with main pages, special pages and other namespaces removed.
+
+  - name: fct_article_daily
+    description: One row per date, language and article.
+    columns:
+      - name: date
+        data_tests: [not_null]
+      - name: title
+        data_tests: [not_null]
+      - name: is_suspected_bot
+        data_tests: [not_null]
+
+  - name: fct_spikes
+    description: Articles with far more views than their own median over the previous 28 days.
+    columns:
+      - name: extra_views
+        data_tests: [not_null]
+
+  - name: mart_top_articles
+    description: The 50 most-read articles per date and language.
+  - name: mart_spikes
+    description: The 50 biggest spikes per date and language, by extra views.
+  - name: mart_article_history
+    description: Daily views of every article in the two marts above.
+  - name: mart_spike_hours
+    description: Hourly views on the day of each spike.
+
+unit_tests:
+  - name: spike_rules
+    description: A spike needs enough history, a big multiple, and human-looking traffic.
+    model: fct_spikes
+    overrides:
+      vars: {min_spike_views: 2000, spike_multiplier: 5, baseline_days: 28, min_history_days: 3, baseline_floor: 100}
+    given:
+      - input: ref('fct_article_daily')
+        format: sql
+        rows: |
+          select date::date as date, 'en' as lang, title, views::bigint as views, 12 as peak_hour, bot as is_suspected_bot
+          from (values
+              ('2026-01-01', 'steady', 9000, false), ('2026-01-02', 'steady', 9000, false),
+              ('2026-01-03', 'steady', 9000, false), ('2026-01-04', 'steady', 9500, false),
+              ('2026-01-01', 'jump',   1000, false), ('2026-01-02', 'jump',   1000, false),
+              ('2026-01-03', 'jump',  50000, false), ('2026-01-04', 'jump',  20000, false),
+              ('2026-01-04', 'brand_new', 5000, false),
+              ('2026-01-04', 'bot', 90000, true),
+              ('2026-01-04', 'too_small', 1900, false)
+          ) as t(date, title, views, bot)
+    expect:
+      rows:
+        # "jump" also jumped on Jan 3, but only 2 earlier days were loaded then.
+        - {date: 2026-01-04, title: jump, usual_views: 1000, extra_views: 19000, multiplier: 20, history_days: 3}
+        - {date: 2026-01-04, title: brand_new, usual_views: 100, extra_views: 4900, multiplier: 50, history_days: 3}

@@ -1,0 +1,20 @@
+name: wiki_trends
+version: "1.0"
+profile: wiki_trends
+flags:
+  send_anonymous_usage_stats: false
+
+models:
+  wiki_trends:
+    +materialized: table
+
+seeds:
+  wiki_trends:
+    +column_types: {lang: varchar}
+
+vars:
+  min_spike_views: 2000   # ignore articles smaller than this on the day
+  spike_multiplier: 5     # views must be at least this many times the usual level
+  baseline_days: 28       # "usual" = median of up to this many earlier days
+  min_history_days: 7     # no verdict until this many earlier days are loaded
+  baseline_floor: 100     # ingestion drops articles below 100 views/day, so "absent" means "under 100"

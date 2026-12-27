@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1236 766" font-family="'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">How Wikipedia Trends works</title><desc id="d">Wikimedia hourly files are extracted with Python, landed as Parquet, cleaned and searched for spikes with dbt and DuckDB, and shown in a Streamlit dashboard. Dagster runs it every day.</desc>
+<rect width="1236" height="766" rx="22" fill="#f6f5f1"/>
+<rect x="35" y="30" width="44" height="44" rx="10" fill="#4a62d0"/><path d="M43 60h8l5-6 6 5 9-19" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="92" y="53" font-size="28" fill="#1b1f27" font-weight="400" font-family="Georgia,serif">How Wikipedia Trends works</text>
+<text x="92" y="78" font-size="15" fill="#5b6270" font-weight="400" >From Wikimedia&#x27;s hourly files to a dashboard of what the world suddenly reads.</text>
+<rect x="35" y="112" width="195" height="266" rx="18" fill="#fff" stroke="#e4e3de"/>
+<circle cx="65" cy="141" r="12" fill="#4a62d0"/>
+<text x="65" y="146" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">1</text>
+<text x="85" y="146" font-size="15" fill="#1b1f27" font-weight="600" >Extract</text>
+<rect x="53" y="168" width="44" height="44" rx="10" fill="#1f2228"/><path transform="translate(62,177) scale(1.083)" fill="#fff" d="M12.09 13.119c-.936 1.932-2.217 4.548-2.853 5.728-.616 1.074-1.127.931-1.532.029-1.406-3.321-4.293-9.144-5.651-12.409-.251-.601-.441-.987-.619-1.139-.181-.15-.554-.24-1.122-.271C.103 5.033 0 4.982 0 4.898v-.455l.052-.045c.924-.005 5.401 0 5.401 0l.051.045v.434c0 .119-.075.176-.225.176l-.564.031c-.485.029-.727.164-.727.436 0 .135.053.33.166.601 1.082 2.646 4.818 10.521 4.818 10.521l.136.046 2.411-4.81-.482-1.067-1.658-3.264s-.318-.654-.428-.872c-.728-1.443-.712-1.518-1.447-1.617-.207-.023-.313-.05-.313-.149v-.468l.06-.045h4.292l.113.037v.451c0 .105-.076.15-.227.15l-.308.047c-.792.061-.661.381-.136 1.422l1.582 3.252 1.758-3.504c.293-.64.233-.801.111-.947-.07-.084-.305-.22-.812-.24l-.201-.021c-.052 0-.098-.015-.145-.051-.045-.031-.067-.076-.067-.129v-.427l.061-.045c1.247-.008 4.043 0 4.043 0l.059.045v.436c0 .121-.059.178-.193.178-.646.03-.782.095-1.023.439-.12.186-.375.589-.646 1.039l-2.301 4.273-.065.135 2.792 5.712.17.048 4.396-10.438c.154-.422.129-.722-.064-.895-.197-.172-.346-.273-.857-.295l-.42-.016c-.061 0-.105-.014-.152-.045-.043-.029-.072-.075-.072-.119v-.436l.059-.045h4.961l.041.045v.437c0 .119-.074.18-.209.18-.648.03-1.127.18-1.443.421-.314.255-.557.616-.736 1.067 0 0-4.043 9.258-5.426 12.339-.525 1.007-1.053.917-1.503-.031-.571-1.171-1.773-3.786-2.646-5.71l.053-.036z"/>
+<rect x="105" y="168" width="44" height="44" rx="10" fill="#3a74a8"/><path transform="translate(114,177) scale(1.083)" fill="#fff" d="M11.858 0c-.978.005-1.913.088-2.736.234C6.7.662 6.26 1.558 6.26 3.21v2.182h5.725v.727H4.111c-1.664 0-3.121 1-3.577 2.903-.526 2.181-.549 3.542 0 5.82.407 1.694 1.379 2.902 3.043 2.902h1.969v-2.616c0-1.89 1.635-3.557 3.576-3.557h5.72c1.591 0 2.862-1.31 2.862-2.91v-5.45c0-1.553-1.309-2.718-2.863-2.977A18 18 0 0 0 11.858 0M8.762 1.755c.591 0 1.074.491 1.074 1.095 0 .601-.483 1.087-1.074 1.087A1.08 1.08 0 0 1 7.688 2.85c0-.604.48-1.095 1.074-1.095m9.656 4.364v2.543c0 1.971-1.671 3.63-3.577 3.63H9.122c-1.566 0-2.862 1.34-2.862 2.91v5.452c0 1.551 1.349 2.464 2.862 2.91 1.813.532 3.55.628 5.72 0 1.44-.418 2.862-1.258 2.862-2.91V18.47h-5.719v-.727h8.582c1.664 0 2.284-1.16 2.862-2.903.598-1.793.573-3.518 0-5.819-.41-1.656-1.196-2.903-2.862-2.903zm-3.216 13.807a1.08 1.08 0 0 1 1.074 1.088c0 .604-.48 1.094-1.074 1.094-.592 0-1.075-.49-1.075-1.094 0-.601.483-1.088 1.075-1.088"/>
+<text x="53" y="244" font-size="18" fill="#1b1f27" font-weight="600" >Wikimedia files</text>
+<text x="53" y="270.0" font-size="13.5" fill="#5b6270" font-weight="400" >24 hourly files a day,</text>
+<text x="53" y="289.5" font-size="13.5" fill="#5b6270" font-weight="400" >about 1 GB and 120M</text>
+<text x="53" y="309.0" font-size="13.5" fill="#5b6270" font-weight="400" >rows, covering every</text>
+<text x="53" y="328.5" font-size="13.5" fill="#5b6270" font-weight="400" >Wikipedia.</text>
+<path d="M53 341h159" stroke="#e4e3de"/>
+<text x="53" y="363" font-size="12" fill="#4b5260" font-weight="400" font-family="Consolas,Menlo,monospace">ingest.py</text>
+<path d="M236 190H264" stroke="#4a62d0" stroke-width="2"/><path d="M273 190l-11 -6v12z" fill="#4a62d0"/>
+<rect x="278" y="112" width="195" height="266" rx="18" fill="#fff" stroke="#e4e3de"/>
+<circle cx="308" cy="141" r="12" fill="#4a62d0"/>
+<text x="308" y="146" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">2</text>
+<text x="328" y="146" font-size="15" fill="#1b1f27" font-weight="600" >Land</text>
+<rect x="395" y="131" width="60" height="20" rx="10" fill="#efe6e0"/>
+<text x="425" y="145.5" font-size="12.5" fill="#94613f" font-weight="600" text-anchor="middle">bronze</text>
+<rect x="296" y="168" width="44" height="44" rx="10" fill="#78a9ea"/><path transform="translate(305,177) scale(1.083)" fill="#fff" d="M10.953 20.391c-.95-1.013-.978-1.057-.807-1.248.27-.304 11.811-10.868 11.977-10.964.143-.083 1.558.6 1.867.902.119.115-.8 1.098-5.817 6.218-3.277 3.345-6.021 6.095-6.097 6.112-.076.016-.582-.442-1.123-1.02zM8.333 17.7c-.511-.515-.835-.92-.803-1.003.058-.152 6.693-5.515 6.817-5.51.153.005 1.714 1.191 1.714 1.302 0 .116-6.67 6.073-6.8 6.073-.038 0-.456-.388-.928-.862zM5.91 15.227c-.4-.448-.652-.81-.598-.86.28-.26 3.164-2.26 3.26-2.26.154.002 1.547 1.196 1.547 1.327 0 .161-3.124 2.566-3.334 2.566-.1 0-.494-.348-.875-.773zm-1.988-2.04c-.574-.58-.642-.69-.512-.81.187-.174 9.357-6.094 9.545-6.162.146-.053 1.417.716 1.417.858 0 .102-9.401 6.685-9.63 6.744-.091.023-.435-.241-.82-.63zm6.117-.935c-.379-.314-.687-.626-.684-.692.002-.066.337-.354.743-.64.406-.285 2.227-1.587 4.046-2.894 1.82-1.307 3.383-2.376 3.474-2.376.245 0 1.485.717 1.445.835-.057.173-8.012 6.336-8.179 6.337-.086 0-.467-.256-.845-.57zm-7.963-.923c-.452-.478-.518-.593-.4-.701.103-.093 5.783-3.449 6.47-3.821.114-.062 1.318.807 1.28.922-.05.15-6.456 4.172-6.645 4.172-.09 0-.408-.257-.705-.572Zm13.735.038c-.416-.298-.772-.59-.792-.65-.028-.083 3.74-3.215 4.595-3.818.166-.118.297-.079 1.01.301.45.24.818.485.817.545-.002.152-4.487 4.098-4.7 4.135-.096.016-.515-.214-.93-.513zM.547 9.707 0 9.156l.243-.158c.133-.086 2.841-1.563 6.018-3.282l5.775-3.126.553.27c.303.15.552.322.552.384 0 .084-11.875 7.018-12.02 7.018-.015 0-.274-.249-.574-.553zm8.88-2.79c-.269-.2-.487-.418-.487-.483s1.083-.755 2.406-1.534l2.405-1.417.617.33c.34.18.617.363.617.406 0 .122-4.715 3.07-4.904 3.067-.092-.001-.387-.167-.655-.368Zm4.816-.612c-.325-.2-.589-.418-.588-.484.002-.112 1.64-1.209 1.909-1.279.123-.032 1.226.55 1.315.694.027.044-.031.15-.128.237-.333.296-1.7 1.202-1.81 1.199-.06-.002-.374-.167-.698-.367z"/>
+<text x="296" y="244" font-size="18" fill="#1b1f27" font-weight="600" >Daily Parquet</text>
+<text x="296" y="270.0" font-size="13.5" fill="#5b6270" font-weight="400" >Ten languages, articles</text>
+<text x="296" y="289.5" font-size="13.5" fill="#5b6270" font-weight="400" >with 100+ views. 1 GB</text>
+<text x="296" y="309.0" font-size="13.5" fill="#5b6270" font-weight="400" >becomes 18 MB, one</text>
+<text x="296" y="328.5" font-size="13.5" fill="#5b6270" font-weight="400" >file per day.</text>
+<path d="M296 341h159" stroke="#e4e3de"/>
+<text x="296" y="363" font-size="12" fill="#4b5260" font-weight="400" font-family="Consolas,Menlo,monospace">data/raw/date=…</text>
+<path d="M479 190H507" stroke="#4a62d0" stroke-width="2"/><path d="M516 190l-11 -6v12z" fill="#4a62d0"/>
+<rect x="521" y="112" width="195" height="266" rx="18" fill="#fff" stroke="#e4e3de"/>
+<circle cx="551" cy="141" r="12" fill="#4a62d0"/>
+<text x="551" y="146" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">3</text>
+<text x="571" y="146" font-size="15" fill="#1b1f27" font-weight="600" >Clean</text>
+<rect x="638" y="131" width="60" height="20" rx="10" fill="#ebedf0"/>
+<text x="668" y="145.5" font-size="12.5" fill="#737b87" font-weight="600" text-anchor="middle">silver</text>
+<rect x="539" y="168" width="44" height="44" rx="10" fill="#e67354"/><path transform="translate(548,177) scale(1.083)" fill="#fff" d="M17.9004 9.3763a8.1488 8.1488 0 0 0-3.0421-3.1206l1.7708.8385a10.2874 10.2874 0 0 1 3.74 3.0007l3.234-5.9295a2.8546 2.8546 0 0 0-.0611-2.9604C22.7566.0371 21.2112-.3409 19.9754.3327l-5.8749 3.2101a4.3612 4.3612 0 0 1-4.1761 0L4.1769.408a2.8545 2.8545 0 0 0-2.9592.0632c-1.1673.7853-1.5452 2.33-.8723 3.5655L3.55 9.9106a4.3612 4.3612 0 0 1 0 4.1772l-3.1272 5.743a2.86 2.86 0 0 0 .085 2.9974c.794 1.1438 2.3225 1.5054 3.5448.8385l6.0581-3.3049a10.2877 10.2877 0 0 1-3.0051-3.7454l-.8374-1.7708a8.148 8.148 0 0 0 3.1206 3.0421l10.5832 5.779c1.2213.666 2.7481.3055 3.5426-.8363a2.8699 2.8699 0 0 0 .0796-3.0018L17.9004 9.3763zm3.3801-7.7351c.6022 0 1.0904.4882 1.0904 1.0904s-.4882 1.0904-1.0904 1.0904-1.0904-.4882-1.0904-1.0904.4882-1.0904 1.0904-1.0904zM2.7442 3.822c-.6022 0-1.0904-.4882-1.0904-1.0904s.4882-1.0904 1.0904-1.0904 1.0904.4882 1.0904 1.0904S3.3464 3.822 2.7442 3.822zm0 18.5363c-.6022 0-1.0904-.4882-1.0904-1.0904 0-.6022.4882-1.0904 1.0904-1.0904s1.0904.4882 1.0904 1.0904c0 .6022-.4882 1.0904-1.0904 1.0904zm10.3585-11.4489c-1.2008-.0035-2.177.9672-2.1805 2.1679a2.1738 2.1738 0 0 0 .7052 1.6091c-1.4872-.2091-2.5234-1.5843-2.3142-3.0716.2091-1.4872 1.5843-2.5234 3.0716-2.3142a2.7194 2.7194 0 0 1 2.3142 2.3142 2.1623 2.1623 0 0 0-1.5963-.7054zm8.1778 11.4489c-.6022 0-1.0904-.4882-1.0904-1.0904 0-.6022.4882-1.0904 1.0904-1.0904s1.0904.4882 1.0904 1.0904c0 .6022-.4882 1.0904-1.0904 1.0904z"/>
+<rect x="591" y="168" width="44" height="44" rx="10" fill="#f6e64c"/><path transform="translate(600,177) scale(1.083)" fill="#1b1f27" d="M12 0C5.363 0 0 5.363 0 12s5.363 12 12 12 12-5.363 12-12S18.637 0 12 0zM9.502 7.03a4.974 4.974 0 0 1 4.97 4.97 4.974 4.974 0 0 1-4.97 4.97A4.974 4.974 0 0 1 4.532 12a4.974 4.974 0 0 1 4.97-4.97zm6.563 3.183h2.351c.98 0 1.787.782 1.787 1.762s-.807 1.789-1.787 1.789h-2.351v-3.551z"/>
+<text x="539" y="244" font-size="18" fill="#1b1f27" font-weight="600" >dbt + DuckDB</text>
+<text x="539" y="270.0" font-size="13.5" fill="#5b6270" font-weight="400" >Drops special pages,</text>
+<text x="539" y="289.5" font-size="13.5" fill="#5b6270" font-weight="400" >flags likely bots, and</text>
+<text x="539" y="309.0" font-size="13.5" fill="#5b6270" font-weight="400" >adds up each article</text>
+<text x="539" y="328.5" font-size="13.5" fill="#5b6270" font-weight="400" >per day.</text>
+<path d="M539 341h159" stroke="#e4e3de"/>
+<text x="539" y="363" font-size="12" fill="#4b5260" font-weight="400" font-family="Consolas,Menlo,monospace">fct_article_daily</text>
+<path d="M722 190H750" stroke="#4a62d0" stroke-width="2"/><path d="M759 190l-11 -6v12z" fill="#4a62d0"/>
+<rect x="764" y="112" width="195" height="266" rx="18" fill="#fff" stroke="#e4e3de"/>
+<circle cx="794" cy="141" r="12" fill="#4a62d0"/>
+<text x="794" y="146" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">4</text>
+<text x="814" y="146" font-size="15" fill="#1b1f27" font-weight="600" >Detect</text>
+<rect x="881" y="131" width="60" height="20" rx="10" fill="#f3eed9"/>
+<text x="911" y="145.5" font-size="12.5" fill="#8a7325" font-weight="600" text-anchor="middle">gold</text>
+<rect x="782" y="168" width="44" height="44" rx="10" fill="#e67354"/><path transform="translate(791,177) scale(1.083)" fill="#fff" d="M17.9004 9.3763a8.1488 8.1488 0 0 0-3.0421-3.1206l1.7708.8385a10.2874 10.2874 0 0 1 3.74 3.0007l3.234-5.9295a2.8546 2.8546 0 0 0-.0611-2.9604C22.7566.0371 21.2112-.3409 19.9754.3327l-5.8749 3.2101a4.3612 4.3612 0 0 1-4.1761 0L4.1769.408a2.8545 2.8545 0 0 0-2.9592.0632c-1.1673.7853-1.5452 2.33-.8723 3.5655L3.55 9.9106a4.3612 4.3612 0 0 1 0 4.1772l-3.1272 5.743a2.86 2.86 0 0 0 .085 2.9974c.794 1.1438 2.3225 1.5054 3.5448.8385l6.0581-3.3049a10.2877 10.2877 0 0 1-3.0051-3.7454l-.8374-1.7708a8.148 8.148 0 0 0 3.1206 3.0421l10.5832 5.779c1.2213.666 2.7481.3055 3.5426-.8363a2.8699 2.8699 0 0 0 .0796-3.0018L17.9004 9.3763zm3.3801-7.7351c.6022 0 1.0904.4882 1.0904 1.0904s-.4882 1.0904-1.0904 1.0904-1.0904-.4882-1.0904-1.0904.4882-1.0904 1.0904-1.0904zM2.7442 3.822c-.6022 0-1.0904-.4882-1.0904-1.0904s.4882-1.0904 1.0904-1.0904 1.0904.4882 1.0904 1.0904S3.3464 3.822 2.7442 3.822zm0 18.5363c-.6022 0-1.0904-.4882-1.0904-1.0904 0-.6022.4882-1.0904 1.0904-1.0904s1.0904.4882 1.0904 1.0904c0 .6022-.4882 1.0904-1.0904 1.0904zm10.3585-11.4489c-1.2008-.0035-2.177.9672-2.1805 2.1679a2.1738 2.1738 0 0 0 .7052 1.6091c-1.4872-.2091-2.5234-1.5843-2.3142-3.0716.2091-1.4872 1.5843-2.5234 3.0716-2.3142a2.7194 2.7194 0 0 1 2.3142 2.3142 2.1623 2.1623 0 0 0-1.5963-.7054zm8.1778 11.4489c-.6022 0-1.0904-.4882-1.0904-1.0904 0-.6022.4882-1.0904 1.0904-1.0904s1.0904.4882 1.0904 1.0904c0 .6022-.4882 1.0904-1.0904 1.0904z"/>
+<rect x="834" y="168" width="44" height="44" rx="10" fill="#f6e64c"/><path transform="translate(843,177) scale(1.083)" fill="#1b1f27" d="M12 0C5.363 0 0 5.363 0 12s5.363 12 12 12 12-5.363 12-12S18.637 0 12 0zM9.502 7.03a4.974 4.974 0 0 1 4.97 4.97 4.974 4.974 0 0 1-4.97 4.97A4.974 4.974 0 0 1 4.532 12a4.974 4.974 0 0 1 4.97-4.97zm6.563 3.183h2.351c.98 0 1.787.782 1.787 1.762s-.807 1.789-1.787 1.789h-2.351v-3.551z"/>
+<text x="782" y="244" font-size="18" fill="#1b1f27" font-weight="600" >Spikes</text>
+<text x="782" y="270.0" font-size="13.5" fill="#5b6270" font-weight="400" >Compares each article</text>
+<text x="782" y="289.5" font-size="13.5" fill="#5b6270" font-weight="400" >with its own median over</text>
+<text x="782" y="309.0" font-size="13.5" fill="#5b6270" font-weight="400" >up to 28 earlier days.</text>
+<text x="782" y="328.5" font-size="13.5" fill="#5b6270" font-weight="400" >5× or more is a spike.</text>
+<path d="M782 341h159" stroke="#e4e3de"/>
+<text x="782" y="363" font-size="12" fill="#4b5260" font-weight="400" font-family="Consolas,Menlo,monospace">fct_spikes</text>
+<path d="M965 190H993" stroke="#4a62d0" stroke-width="2"/><path d="M1002 190l-11 -6v12z" fill="#4a62d0"/>
+<rect x="1007" y="112" width="195" height="266" rx="18" fill="#fff" stroke="#e4e3de"/>
+<circle cx="1037" cy="141" r="12" fill="#4a62d0"/>
+<text x="1037" y="146" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">5</text>
+<text x="1057" y="146" font-size="15" fill="#1b1f27" font-weight="600" >Show</text>
+<rect x="1025" y="168" width="44" height="44" rx="10" fill="#383c55"/><path transform="translate(1034,177) scale(1.083)" fill="#fff" d="M16.673 11.32l6.862-3.618c.233-.136.554.12.442.387L20.463 17.1zm-8.556-.229l3.473-5.187c.203-.328.578-.316.793-.028l7.886 11.75zm-3.375 7.25c-.28 0-.835-.284-.993-.716l-3.72-9.46c-.118-.331.139-.614.48-.464l19.474 10.306c-.149.147-.453.337-.72.334z"/>
+<text x="1025" y="244" font-size="18" fill="#1b1f27" font-weight="600" >Dashboard</text>
+<text x="1025" y="270.0" font-size="13.5" fill="#5b6270" font-weight="400" >Spikes, most read, and</text>
+<text x="1025" y="289.5" font-size="13.5" fill="#5b6270" font-weight="400" >one article by day and</text>
+<text x="1025" y="309.0" font-size="13.5" fill="#5b6270" font-weight="400" >by hour, in ten</text>
+<text x="1025" y="328.5" font-size="13.5" fill="#5b6270" font-weight="400" >languages.</text>
+<path d="M1025 341h159" stroke="#e4e3de"/>
+<text x="1025" y="363" font-size="12" fill="#4b5260" font-weight="400" font-family="Consolas,Menlo,monospace">dashboard/app.py</text>
+<text x="35" y="467" font-size="18" fill="#1b1f27" font-weight="600" >Checked every load</text>
+<text x="35" y="491" font-size="13.5" fill="#5b6270" font-weight="400" >Bad numbers are</text>
+<text x="35" y="510" font-size="13.5" fill="#5b6270" font-weight="400" >flagged, not missed</text>
+<path d="M375 384v38" stroke="#5b6270" stroke-width="2" stroke-dasharray="5 4"/><path d="M375 431l-6 -11h12z" fill="#5b6270"/>
+<text x="387" y="412" font-size="12" fill="#4b5260" font-weight="400" font-family="Consolas,Menlo,monospace">compare</text>
+<path d="M740 384v38" stroke="#5b6270" stroke-width="2" stroke-dasharray="5 4"/><path d="M740 431l-6 -11h12z" fill="#5b6270"/>
+<text x="752" y="412" font-size="12" fill="#4b5260" font-weight="400" font-family="Consolas,Menlo,monospace">dbt test</text>
+<path d="M1104 384v38" stroke="#5b6270" stroke-width="2" stroke-dasharray="5 4"/><path d="M1104 431l-6 -11h12z" fill="#5b6270"/>
+<text x="1116" y="412" font-size="12" fill="#4b5260" font-weight="400" font-family="Consolas,Menlo,monospace">commit</text>
+<rect x="278" y="437" width="195" height="92" rx="18" fill="#fff" stroke="#dcdbd5" stroke-dasharray="7 5"/>
+<rect x="295" y="461" width="44" height="44" rx="10" fill="#1f2228"/><path transform="translate(304,470) scale(1.083)" fill="#fff" d="M20.074 3.126C22.486 5.321 24 8.485 24 12c0 6.623-5.377 12-12 12S0 18.623 0 12c0-3.515 1.514-6.679 3.926-8.874l2.265 2.265C4.358 7.005 3.2 9.368 3.2 12c0 4.857 3.943 8.8 8.8 8.8s8.8-3.943 8.8-8.8c0-2.632-1.158-4.995-2.991-6.609zm-3.399 3.399C18.22 7.846 19.2 9.81 19.2 12c0 3.703-2.802 6.757-6.4 7.156V10.4zM11.2 19.156C7.602 18.757 4.8 15.703 4.8 12c0-2.19.98-4.154 2.525-5.475L11.2 10.4zM12 0c2.208 0 4 1.792 4 4s-1.792 4-4 4-4-1.792-4-4 1.792-4 4-4"/>
+<text x="351" y="478" font-size="16" fill="#1b1f27" font-weight="600" >Official API</text>
+<text x="351" y="500" font-size="13.5" fill="#5b6270" font-weight="400" >totals must</text>
+<text x="351" y="518" font-size="13.5" fill="#5b6270" font-weight="400" >agree</text>
+<rect x="521" y="437" width="438" height="92" rx="18" fill="#fff" stroke="#dcdbd5" stroke-dasharray="7 5"/>
+<rect x="538" y="461" width="44" height="44" rx="10" fill="#e67354"/><path transform="translate(547,470) scale(1.083)" fill="#fff" d="M17.9004 9.3763a8.1488 8.1488 0 0 0-3.0421-3.1206l1.7708.8385a10.2874 10.2874 0 0 1 3.74 3.0007l3.234-5.9295a2.8546 2.8546 0 0 0-.0611-2.9604C22.7566.0371 21.2112-.3409 19.9754.3327l-5.8749 3.2101a4.3612 4.3612 0 0 1-4.1761 0L4.1769.408a2.8545 2.8545 0 0 0-2.9592.0632c-1.1673.7853-1.5452 2.33-.8723 3.5655L3.55 9.9106a4.3612 4.3612 0 0 1 0 4.1772l-3.1272 5.743a2.86 2.86 0 0 0 .085 2.9974c.794 1.1438 2.3225 1.5054 3.5448.8385l6.0581-3.3049a10.2877 10.2877 0 0 1-3.0051-3.7454l-.8374-1.7708a8.148 8.148 0 0 0 3.1206 3.0421l10.5832 5.779c1.2213.666 2.7481.3055 3.5426-.8363a2.8699 2.8699 0 0 0 .0796-3.0018L17.9004 9.3763zm3.3801-7.7351c.6022 0 1.0904.4882 1.0904 1.0904s-.4882 1.0904-1.0904 1.0904-1.0904-.4882-1.0904-1.0904.4882-1.0904 1.0904-1.0904zM2.7442 3.822c-.6022 0-1.0904-.4882-1.0904-1.0904s.4882-1.0904 1.0904-1.0904 1.0904.4882 1.0904 1.0904S3.3464 3.822 2.7442 3.822zm0 18.5363c-.6022 0-1.0904-.4882-1.0904-1.0904 0-.6022.4882-1.0904 1.0904-1.0904s1.0904.4882 1.0904 1.0904c0 .6022-.4882 1.0904-1.0904 1.0904zm10.3585-11.4489c-1.2008-.0035-2.177.9672-2.1805 2.1679a2.1738 2.1738 0 0 0 .7052 1.6091c-1.4872-.2091-2.5234-1.5843-2.3142-3.0716.2091-1.4872 1.5843-2.5234 3.0716-2.3142a2.7194 2.7194 0 0 1 2.3142 2.3142 2.1623 2.1623 0 0 0-1.5963-.7054zm8.1778 11.4489c-.6022 0-1.0904-.4882-1.0904-1.0904 0-.6022.4882-1.0904 1.0904-1.0904s1.0904.4882 1.0904 1.0904c0 .6022-.4882 1.0904-1.0904 1.0904z"/>
+<text x="594" y="478" font-size="16" fill="#1b1f27" font-weight="600" >Data tests + a unit test</text>
+<text x="594" y="500" font-size="13.5" fill="#5b6270" font-weight="400" >24 hours per day, no duplicates, known languages,</text>
+<text x="594" y="518" font-size="13.5" fill="#5b6270" font-weight="400" >no sudden traffic drop, spike rules</text>
+<rect x="1007" y="437" width="195" height="92" rx="18" fill="#fff" stroke="#dcdbd5" stroke-dasharray="7 5"/>
+<rect x="1024" y="461" width="44" height="44" rx="10" fill="#5b8df5"/><path transform="translate(1033,470) scale(1.083)" fill="#fff" d="M10.984 13.836a.5.5 0 0 1-.353-.146l-.745-.743a.5.5 0 1 1 .706-.708l.392.391 1.181-1.18a.5.5 0 0 1 .708.707l-1.535 1.533a.504.504 0 0 1-.354.146zm9.353-.147l1.534-1.532a.5.5 0 0 0-.707-.707l-1.181 1.18-.392-.391a.5.5 0 1 0-.706.708l.746.743a.497.497 0 0 0 .706-.001zM4.527 7.452l2.557-1.585A1 1 0 0 0 7.09 4.17L4.533 2.56A1 1 0 0 0 3 3.406v3.196a1.001 1.001 0 0 0 1.527.85zm2.03-2.436L4 6.602V3.406l2.557 1.61zM24 12.5c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3h-2.08a3.503 3.503 0 0 1-3.46 3 3.502 3.502 0 0 1-3.46-3h-.558c-.972 0-1.85-.399-2.482-1.042V17c0 1.654 1.346 3 3 3h.04c.244-1.693 1.7-3 3.46-3 1.93 0 3.5 1.57 3.5 3.5S13.43 24 11.5 24a3.502 3.502 0 0 1-3.46-3H8c-2.206 0-4-1.794-4-4V9.899A5.008 5.008 0 0 1 0 5c0-2.757 2.243-5 5-5s5 2.243 5 5a5.005 5.005 0 0 1-4.952 4.998A2.482 2.482 0 0 0 7.482 12h.558c.244-1.693 1.7-3 3.46-3a3.502 3.502 0 0 1 3.46 3h2.08a3.503 3.503 0 0 1 3.46-3c1.93 0 3.5 1.57 3.5 3.5zm-15 8c0 1.378 1.122 2.5 2.5 2.5s2.5-1.122 2.5-2.5-1.122-2.5-2.5-2.5S9 19.122 9 20.5zM5 9c2.206 0 4-1.794 4-4S7.206 1 5 1 1 2.794 1 5s1.794 4 4 4zm9 3.5c0-1.378-1.122-2.5-2.5-2.5S9 11.122 9 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm9 0c0-1.378-1.122-2.5-2.5-2.5S18 11.122 18 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm-13 8a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm2 0a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm12 0c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3.002c-.007.001-.013.005-.021.005l-.506.017h-.017a.5.5 0 0 1-.016-.999l.506-.017c.018-.002.035.006.052.007A3.503 3.503 0 0 1 20.5 17c1.93 0 3.5 1.57 3.5 3.5zm-1 0c0-1.378-1.122-2.5-2.5-2.5S18 19.122 18 20.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5z"/>
+<text x="1080" y="478" font-size="16" fill="#1b1f27" font-weight="600" >GitHub</text>
+<text x="1080" y="500" font-size="13.5" fill="#5b6270" font-weight="400" >small result</text>
+<text x="1080" y="518" font-size="13.5" fill="#5b6270" font-weight="400" >files + CI tests</text>
+<rect x="35" y="571" width="1167" height="128" rx="18" fill="#e9eef7" stroke="#d3dcec"/>
+<rect x="57" y="594" width="44" height="44" rx="10" fill="#5b8df5"/><circle cx="79" cy="616" r="12" fill="none" stroke="#fff" stroke-width="3"/><path d="M79 609v7l5 4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="113" y="612" font-size="18" fill="#1b1f27" font-weight="600" >Every day</text>
+<text x="113" y="633" font-size="14" fill="#5b6270" font-weight="400" >Dagster, 06:00 UTC</text>
+<rect x="327" y="598" width="150" height="37" rx="18.5" fill="#fff" stroke="#d3dcec"/>
+<text x="402.0" y="621.5" font-size="13.5" fill="#1b1f27" font-weight="600" text-anchor="middle">fetch yesterday</text>
+<path d="M483 616.5H504" stroke="#4a62d0" stroke-width="2"/><path d="M513 616.5l-11 -6v12z" fill="#4a62d0"/>
+<rect x="519" y="598" width="165" height="37" rx="18.5" fill="#fff" stroke="#d3dcec"/>
+<text x="601.5" y="621.5" font-size="13.5" fill="#1b1f27" font-weight="600" text-anchor="middle">check against API</text>
+<path d="M690 616.5H711" stroke="#4a62d0" stroke-width="2"/><path d="M720 616.5l-11 -6v12z" fill="#4a62d0"/>
+<rect x="726" y="598" width="165" height="37" rx="18.5" fill="#fff" stroke="#d3dcec"/>
+<text x="808.5" y="621.5" font-size="13.5" fill="#1b1f27" font-weight="600" text-anchor="middle">dbt build + tests</text>
+<path d="M897 616.5H918" stroke="#4a62d0" stroke-width="2"/><path d="M927 616.5l-11 -6v12z" fill="#4a62d0"/>
+<rect x="933" y="598" width="185" height="37" rx="18.5" fill="#fff" stroke="#d3dcec"/>
+<text x="1025.5" y="621.5" font-size="13.5" fill="#1b1f27" font-weight="600" text-anchor="middle">refresh the dashboard</text>
+<text x="57" y="674" font-size="13.5" fill="#5b6270" font-weight="400" >Files sometimes arrive hours late, so a missing hour is retried every hour. A day is saved only when all 24 hours are there.</text>
+<text x="35" y="733" font-size="13.5" fill="#5b6270" font-weight="400" >Any past range loads with one command. Reloading a day replaces it, so nothing is counted twice (wiki_trends/definitions.py).</text>
+</svg>

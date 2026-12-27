@@ -1,0 +1,24 @@
+[project]
+name = "wiki-trends"
+version = "0.1.0"
+description = "What does the world read about on Wikipedia, and what suddenly spikes?"
+requires-python = ">=3.10"
+dependencies = [
+    "dagster>=1.13,<2",
+    "dagster-webserver>=1.13,<2",
+    "dagster-dbt>=0.29,<1",
+    "dbt-duckdb>=1.12,<2",
+    "requests>=2.32",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9"]
+
+[tool.setuptools]
+packages = ["wiki_trends"]
+
+[tool.dagster]
+module_name = "wiki_trends.definitions"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
