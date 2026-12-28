@@ -28,3 +28,17 @@ def test_earlier_and_later_buttons():
     assert app.session_state["day"] == newest - pd.Timedelta(days=1)
     app.button[1].click().run()
     assert app.session_state["day"] == newest
+
+
+def test_month_and_year_views():
+    app = testing.AppTest.from_file(str(ROOT / "dashboard" / "app.py"), default_timeout=60).run()
+    for view, key in (("Month", "month"), ("Year", "year")):
+        app.button_group(key="by").set_value(view).run()
+        for lang in LANGS:
+            app.selectbox(key="wiki").set_value(lang).run()
+            assert not app.exception
+        for _ in app.selectbox(key=key).options[1:]:
+            assert not app.button[0].disabled
+            app.button[0].click().run()
+            assert not app.exception
+        assert app.button[0].disabled

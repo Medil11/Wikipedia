@@ -50,10 +50,10 @@ def curve(values: list, css_class: str, stroke: str, fill: str) -> str:
     return f'<img class="{css_class}" alt="" src="data:image/svg+xml,{quote(svg)}">'
 
 
-def hour_labels(values: list) -> str:
-    """One invisible strip per hour that shows its exact number on hover or tap."""
-    return '<span class="hours-hover">' + "".join(
-        f"<span><b>{v:,} views, {h:02d}:00 to {h + 1:02d}:00</b></span>" for h, v in enumerate(values)
+def point_labels(labels: list) -> str:
+    """One invisible strip per point of a curve that shows its exact number on hover or tap."""
+    return '<span class="strips">' + "".join(
+        f'<span{" class=end" if 2 * i >= len(labels) else ""}><b>{text}</b></span>' for i, text in enumerate(labels)
     ) + "</span>"
 
 
@@ -74,106 +74,154 @@ def line(df: pd.DataFrame, x: alt.X, tooltip: list):
 
 st.html(Path(__file__).with_name("style.css"))
 
-top, spikes = mart("top_articles"), mart("spikes")
-
-days = sorted(top["date"].unique(), reverse=True)
-
-
-def move(step: int) -> None:
-    st.session_state.day = days[days.index(st.session_state.day) + step]
-
-
-name_col, controls = st.columns([1, 1], vertical_alignment="bottom")
+name_col, controls = st.columns([3, 5], vertical_alignment="bottom")
 name_col.html("""<h1 class="wordmark">Wikipedia trends</h1>
-<p class="tagline">Each day, the articles that jumped furthest above their usual number of readers</p>""")
+<p class="tagline">The articles that jumped furthest above their usual number of readers</p>""")
+
+# Everything that differs between days, months and years. The page below is the same for all three.
+VIEWS = {
+    "Day": {"key": "day", "label": "Day (UTC)", "format": "%d %B %Y", "unit": "in one day"},
+    "Month": {"key": "month", "label": "Month", "format": "%B %Y", "unit": "in the month"},
+    "Year": {"key": "year", "label": "Year", "format": "%Y", "unit": "in the year"},
+}
+
+
+def move(key: str, dates: list, step: int) -> None:
+    st.session_state[key] = dates[dates.index(st.session_state[key]) + step]
+
+
+# Bound to the address bar, so any view can be bookmarked or shared.
 with controls.container(horizontal=True, vertical_alignment="bottom", horizontal_alignment="right"):
-    # Bound to the address bar, so any day can be bookmarked or shared.
+    by = st.segmented_control("Show by", list(VIEWS), default="Day", required=True, key="by", bind="query-params")
     lang = st.selectbox("Wikipedia", list(LANGS), format_func=LANGS.get, key="wiki", bind="query-params", width=140)
-    day = st.selectbox("Day (UTC)", days, format_func=lambda d: f"{d:%d %B %Y}", key="day", bind="query-params", width=180)
-    st.button("Earlier", icon=":material/chevron_left:", on_click=move, args=[1], disabled=day == days[-1])
-    st.button("Later", icon=":material/chevron_right:", icon_position="right", on_click=move, args=[-1], disabled=day == days[0])
+    view = VIEWS[by]
+    if by == "Day":
+        top, spikes = mart("top_articles"), mart("spikes").assign(is_minimum=False)
+    else:
+        top, spikes = (df[df["period"] == view["key"]] for df in (mart("period_top"), mart("period_spikes")))
+    dates = sorted(top["date"].unique(), reverse=True)
+    date = st.selectbox(view["label"], dates, format_func=lambda d: f"{d:{view['format']}}", key=view["key"],
+                        bind="query-params", width=180)
+    steps = st.container(horizontal=True, width="content")  # keeps the two buttons on one line on phones
+    steps.button("Earlier", icon=":material/chevron_left:", on_click=move, args=[view["key"], dates, 1], disabled=date == dates[-1])
+    steps.button("Later", icon=":material/chevron_right:", icon_position="right", on_click=move, args=[view["key"], dates, -1],
+                 disabled=date == dates[0])
 
-day_spikes = spikes[(spikes["date"] == day) & (spikes["lang"] == lang)]
-day_top = top[(top["date"] == day) & (top["lang"] == lang)]
+spikes = spikes[(spikes["date"] == date) & (spikes["lang"] == lang)]
+top = top[(top["date"] == date) & (top["lang"] == lang)]
+name = f"{date:{view['format']}}"
 
-hourly = mart("spike_hours")
-hourly = hourly[(hourly["date"] == day) & (hourly["lang"] == lang)]
+if by == "Day":
+    curves = mart("spike_hours")
+    curves = curves[(curves["date"] == date) & (curves["lang"] == lang)]
+    ticks = ["00:00 UTC", "06:00", "12:00", "18:00", "24:00"]
+else:
+    curves = mart("period_curves")
+    curves = curves[(curves["period"] == view["key"]) & (curves["date"] == date) & (curves["lang"] == lang)]
+    months = sorted(pd.to_datetime(curves["month"].unique()))
+    ticks = [f"{m:%b %Y}" for m in (months[0], months[len(months) // 2], months[-1])] if months else []
+    if by == "Year" and months and months[-1].month < 12:
+        name += f", up to {months[-1]:%B}"
 
 
-def day_curve(title: str) -> list:
-    return hourly[hourly["title"] == title].set_index("hour")["views"].reindex(range(24), fill_value=0).tolist()
+def series(title: str) -> tuple[list, list]:
+    """The values behind one article's curve, and a label for each."""
+    points = curves[curves["title"] == title]
+    if by == "Day":
+        values = points.set_index("hour")["views"].reindex(range(24), fill_value=0).tolist()
+        return values, [f"{v:,} views, {h:02d}:00 to {h + 1:02d}:00" for h, v in enumerate(values)]
+    return points["views"].tolist(), [
+        f"{'Under ' if p.under_floor else ''}{p.views:,} views in {p.month:%B %Y}" for p in points.itertuples()
+    ]
 
 
-# Lead story: the biggest spike or, without one, the most read article.
-if len(day_spikes):
-    lead = day_spikes.iloc[0]
-    values = day_curve(lead["title"])
-    peak = max(range(24), key=values.__getitem__)
-    side = "right" if peak > 14 else "left"
-    offset = 100 - 100 * peak / 23 if side == "right" else 100 * peak / 23
+def times(row) -> str:
+    # Months only list the top 1000 articles, so the usual level can be a ceiling and the multiple a minimum.
+    return f"{'≥' if row.is_minimum else ''}{row.multiplier:,.0f}×"
+
+
+# Lead story: the biggest jump or, without one, the most read article.
+if len(spikes):
+    lead = next(spikes.itertuples())
+    values, labels = series(lead.title)
+    peak = max(range(len(values)), key=values.__getitem__)
+    share = 100 * peak / (len(values) - 1) if len(values) > 1 else 0
+    side, offset = ("right", 100 - share) if share > 60 else ("left", share)
+    usual = (f"at least {lead.multiplier:,.0f} times its usual level" if lead.is_minimum
+             else f"{lead.multiplier:,.0f} times its usual {lead.usual_views:,}")
     st.html(f"""
     <section class="lead">
-      <p>Biggest spike on {LANGS[lang]} Wikipedia, {day:%d %B %Y}</p>
-      <h2 class="{'long' if len(lead['title']) > 26 else ''}">{article_link(lead["title"])}<sup>[{lead["multiplier"]:,.0f}×]</sup></h2>
-      <p class="facts">{lead["views"]:,} views in one day, {lead["multiplier"]:,.0f} times its usual {lead["usual_views"]:,}</p>
+      <p>Biggest jump on {LANGS[lang]} Wikipedia, {name}</p>
+      <h2 class="{'long' if len(lead.title) > 26 else ''}">{article_link(lead.title)}<sup>[{times(lead)}]</sup></h2>
+      <p class="facts">{lead.views:,} views {view["unit"]}, {usual}</p>
       <div class="plot">
-        <span class="peak {side}" style="{side}:{offset:.1f}%">{values[peak]:,} views from {peak:02d}:00 to {peak + 1:02d}:00</span>
-        {curve(values, "big", "#ffffff", "#5f7ce6")}{hour_labels(values)}
+        <span class="peak {side}" style="{side}:{offset:.1f}%">{labels[peak]}</span>
+        {curve(values, "big", "#ffffff", "#5f7ce6")}{point_labels(labels)}
       </div>
-      <div class="hours"><span>00:00 UTC</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+      <div class="ticks">{"".join(f"<span>{t}</span>" for t in ticks)}</div>
     </section>""")
 else:
-    lead = day_top.iloc[0]
-    first = spikes["date"].min()
-    reason = (f"Spikes start on {first:%d %B %Y}, once a week of data has set each article's usual level."
-              if day < first else "Nothing spiked on this Wikipedia that day.")
+    lead = next(top.itertuples())
+    first = mart("spikes")["date"].min()
+    reason = (f"Jumps start on {first:%d %B %Y}, once a week of data has set each article's usual level."
+              if by == "Day" and date < first else "Nothing jumped far enough above its usual level here.")
     st.html(f"""
     <section class="lead">
-      <p>Most read on {LANGS[lang]} Wikipedia, {day:%d %B %Y}</p>
-      <h2 class="{'long' if len(lead['title']) > 26 else ''}">{article_link(lead["title"])}</h2>
-      <p class="facts">{lead["views"]:,} views in one day</p>
+      <p>Most read on {LANGS[lang]} Wikipedia, {name}</p>
+      <h2 class="{'long' if len(lead.title) > 26 else ''}">{article_link(lead.title)}</h2>
+      <p class="facts">{lead.views:,} views {view["unit"]}</p>
     </section>""")
 
+USUAL = {
+    "Day": "Usual is the median of up to 28 earlier days.",
+    "Month": "Usual is the median of the 12 months before.",
+    "Year": "Usual is the same months of the year before.",
+}[by]
 spike_col, top_col = st.columns([5, 3], gap="large")
 with spike_col:
-    if len(day_spikes):
-        rows = "".join(
-            f'<li><span class="name">{article_link(r.title)}<sup>[{r.multiplier:,.0f}×]</sup></span>'
-            f'<span class="shape">{curve(day_curve(r.title), "ridge", "#16181d", "#ffffff")}{hour_labels(day_curve(r.title))}</span>'
-            f'<span class="num">{compact(r.views)}</span></li>'
-            for r in day_spikes.head(12).itertuples()
-        )
-        st.html(f"""<h3>How the day unfolded</h3>
-        <p class="note">The biggest spikes, hour by hour. [{lead["multiplier"]:,.0f}×] means {lead["multiplier"]:,.0f} times the usual views. Each curve is scaled to its own peak; point at it for exact numbers.</p>
+    heading = "The year leading up to it" if by == "Month" else f"How the {by.lower()} unfolded"
+    if len(spikes):
+        rows = ""
+        for r in spikes.head(12).itertuples():
+            values, labels = series(r.title)
+            rows += (
+                f'<li><span class="name">{article_link(r.title)}<sup>[{times(r)}]</sup></span>'
+                f'<span class="shape">{curve(values, "ridge", "#16181d", "#ffffff")}{point_labels(labels)}</span>'
+                f'<span class="num">{compact(r.views)}</span></li>'
+            )
+        st.html(f"""<h3>{heading}</h3><p class="note">The biggest jumps. [{times(lead)}] means {"at least " if lead.is_minimum else ""}{lead.multiplier:,.0f} times the usual views.
+        {USUAL} Each curve is scaled to its own peak; point at it for exact numbers.</p>
         <ol class="ridges">{rows}</ol>
-        <div class="ridge-hours"><span>00:00</span><span>12:00</span><span>24:00</span></div>""")
+        <div class="ridge-ticks"><span>{ticks[0].removesuffix(" UTC")}</span><span>{ticks[-1]}</span></div>""")
     else:
-        st.html(f'<h3>How the day unfolded</h3><p class="note">{reason}</p>')
+        st.html(f'<h3>{heading}</h3><p class="note">{reason}</p>')
 with top_col:
-    biggest = day_top["views"].max()
+    biggest = top["views"].max()
+    total = "Adds up the months an article was in the top 1000." if by == "Year" else f"All views {view['unit']}."
     rows = "".join(
         f'<li><span class="rank">{r.rank}</span><span class="name">{article_link(r.title)}</span>'
         f'<span class="num">{compact(r.views)}</span><i style="width:{100 * r.views / biggest:.1f}%"></i></li>'
-        for r in day_top.head(12).itertuples()
+        for r in top.head(12).itertuples()
     )
     st.html(f"""<h3>Most read</h3>
-    <p class="note">All views that day. Suspected bot traffic is left out.</p><ol class="top">{rows}</ol>""")
+    <p class="note">{total} Suspected bot traffic is left out.</p><ol class="top">{rows}</ol>""")
 
-st.html("<h3>Before and after</h3><p class='note'>Did it fade in a day, or last? Pick any article from the lists above.</p>")
-choices = pd.concat([day_spikes, day_top])["article"].drop_duplicates()
-article = st.selectbox("Article", choices, key=f"article-{day:%Y%m%d}-{lang}")
-history = mart("article_history")
-history = history[(history["lang"] == lang) & (history["article"] == article)]
-# Days under 100 views are not stored; show them as 0 instead of joining the line across them.
-history = pd.DataFrame({"date": days}).merge(history[["date", "views"]], how="left").fillna({"views": 0})
-st.altair_chart(line(history, alt.X("date:T", title=None, axis=alt.Axis(format="%d %b", grid=False, tickCount=7)), [
-    alt.Tooltip("date:T", title="Day", format="%d %b %Y"), alt.Tooltip("views", title="Views", format=","),
-]), width="stretch")
+if by == "Day":
+    st.html("<h3>Before and after</h3><p class='note'>Did it fade in a day, or last? Pick any article from the lists above.</p>")
+    article = st.selectbox("Article", pd.concat([spikes, top])["article"].drop_duplicates(), key=f"article-{date:%Y%m%d}-{lang}")
+    history = mart("article_history")
+    history = history[(history["lang"] == lang) & (history["article"] == article)]
+    # Days under 100 views are not stored; show them as 0 instead of joining the line across them.
+    history = pd.DataFrame({"date": dates}).merge(history[["date", "views"]], how="left").fillna({"views": 0})
+    st.altair_chart(line(history, alt.X("date:T", title=None, axis=alt.Axis(format="%d %b", grid=False, tickCount=7)), [
+        alt.Tooltip("date:T", title="Day", format="%d %b %Y"), alt.Tooltip("views", title="Views", format=","),
+    ]), width="stretch")
 
 with st.expander("See the numbers as tables"):
-    st.dataframe(day_spikes[["rank", "article", "views", "usual_views", "multiplier", "peak_hour"]], hide_index=True,
-                 column_config={"multiplier": st.column_config.NumberColumn(format="%.1f×")})
-    st.dataframe(day_top[["rank", "article", "views"]], hide_index=True)
+    st.dataframe(spikes[["rank", "article", "views", "usual_views", "multiplier", "is_minimum"]], hide_index=True,
+                 column_config={"multiplier": st.column_config.NumberColumn(format="%.1f×"),
+                                "is_minimum": st.column_config.CheckboxColumn("at least")})
+    st.dataframe(top[["rank", "article", "views"]], hide_index=True)
 
-st.caption("Updated daily from Wikimedia's public page-view files (CC0). "
+st.caption("Updated daily from Wikimedia's public page-view data (CC0). "
            "[How it works](https://github.com/Medil11/Wikipedia)")

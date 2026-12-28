@@ -23,8 +23,8 @@ sup { font-family: var(--serif); color: var(--blue); font-size: 14px; line-heigh
 .big { width: 100%; height: 100%; display: block; }
 .peak { position: absolute; bottom: calc(100% + 4px); font-size: 14px; line-height: 20px; white-space: nowrap; }
 .peak.left { margin-left: 12px; } .peak.right { margin-right: 12px; }
-.hours, .ridge-hours { display: flex; justify-content: space-between; font-size: 14px; font-variant-numeric: tabular-nums; }
-.hours { padding: 12px 16px 0; color: #dfe5fb; }
+.ticks, .ridge-ticks { display: flex; justify-content: space-between; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ticks { padding: 12px 16px 0; color: #dfe5fb; }
 
 ol.ridges, ol.top { list-style: none; margin: 0 !important; padding: 0 !important; }
 .ridges li, .top li { margin: 0 !important; font-size: 16px; }
@@ -38,21 +38,21 @@ ol.ridges { padding-top: 24px !important; }
 .ridges .name { overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 /* Taller than its row, so each curve rises over the one above it */
 .ridge { width: 100%; height: 68px; display: block; border-bottom: 1px solid var(--line); }
-.ridge-hours { margin: 8px 72px 0 256px; color: var(--soft); }
+.ridge-ticks { margin: 8px 72px 0 256px; color: var(--soft); }
 
-/* Exact numbers on hover or tap, one strip per hour */
+/* Exact numbers on hover or tap, one strip per point */
 .shape { position: relative; display: block; }
-.hours-hover { position: absolute; inset: 0; display: flex; }
-.shape .hours-hover { top: auto; height: 44px; z-index: 1; } /* above the next curve, which overlaps this row */
-.hours-hover > span { flex: 1; position: relative; }
-.hours-hover > span:hover { border-left: 1px solid currentColor; }
-.hours-hover b { display: none; position: absolute; bottom: calc(100% + 4px); left: 0; z-index: 2; white-space: nowrap;
+.strips { position: absolute; inset: 0; display: flex; }
+.shape .strips { top: auto; height: 44px; z-index: 1; } /* above the next curve, which overlaps this row */
+.strips > span { flex: 1; position: relative; }
+.strips > span:hover { border-left: 1px solid currentColor; }
+.strips b { display: none; position: absolute; bottom: calc(100% + 4px); left: 0; z-index: 2; white-space: nowrap;
   font-weight: 400; font-size: 14px; line-height: 20px; padding: 4px 8px; border-radius: 4px; background: var(--ink); color: #fff; }
-.hours-hover > span:nth-child(n + 13) b { left: auto; right: 0; }
-.hours-hover > span:hover b { display: block; }
-.plot:has(.hours-hover > span:hover) .peak { visibility: hidden; }
+.strips > .end b { left: auto; right: 0; }
+.strips > span:hover b { display: block; }
+.plot:has(.strips > span:hover) .peak { visibility: hidden; }
 
-/* The curve draws itself once, left to right, whenever the day changes */
+/* The curve draws itself once, left to right, whenever the period changes */
 @keyframes draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 .big { animation: draw .7s cubic-bezier(.2, 0, 0, 1); }
 @media (prefers-reduced-motion: reduce) { .big { animation: none; } }
@@ -64,7 +64,7 @@ ol.ridges { padding-top: 24px !important; }
 
 @media (max-width: 1000px) {
   .ridges li { grid-template-columns: 128px 1fr 48px; gap: 12px; font-size: 14px; }
-  .ridge-hours { margin: 8px 60px 0 140px; }
+  .ridge-ticks { margin: 8px 60px 0 140px; }
 }
 @media (max-width: 720px) {
   [data-testid="stMainBlockContainer"] { padding: 24px 16px 48px; }
