@@ -135,6 +135,11 @@ def series(title: str) -> tuple[list, list]:
     ]
 
 
+reasons = mart("reasons")
+reasons = reasons[(reasons["period"] == view["key"]) & (reasons["date"] == date) & (reasons["lang"] == lang)]
+reasons = reasons.dropna(subset="reason").set_index("title")["reason"].to_dict()
+
+
 def times(row) -> str:
     # Months only list the top 1000 articles, so the usual level can be a ceiling and the multiple a minimum.
     return f"{'≥' if row.is_minimum else ''}{row.multiplier:,.0f}×"
@@ -154,6 +159,7 @@ if len(spikes):
       <p>Biggest jump on {LANGS[lang]} Wikipedia, {name}</p>
       <h2 class="{'long' if len(lead.title) > 26 else ''}">{article_link(lead.title)}<sup>[{times(lead)}]</sup></h2>
       <p class="facts">{lead.views:,} views {view["unit"]}, {usual}</p>
+      {f'<p class="why">From the article: <bdi>“{escape(reasons[lead.title])}”</bdi></p>' if lead.title in reasons else ""}
       <div class="plot">
         <span class="peak {side}" style="{side}:{offset:.1f}%">{labels[peak]}</span>
         {curve(values, "big", "#ffffff", "#5f7ce6")}{point_labels(labels)}
@@ -193,6 +199,15 @@ with spike_col:
         {USUAL} Each curve is scaled to its own peak; point at it for exact numbers.</p>
         <ol class="ridges">{rows}</ol>
         <div class="ridge-ticks"><span>{ticks[0].removesuffix(" UTC")}</span><span>{ticks[-1]}</span></div>""")
+        quotes = "".join(
+            f"<li>{article_link(t)}<p><bdi>“{escape(reasons[t])}”</bdi></p></li>"
+            for t in spikes["title"] if t in reasons and t != lead.title
+        )
+        if quotes:
+            when = "that day or just before" if by == "Day" else f"{name}" if by == "Month" else "its busiest month"
+            st.html(f"""<h3>What was happening</h3>
+            <p class="note">What each Wikipedia article says about {when}. It may explain the jump.</p>
+            <ul class="whys">{quotes}</ul>""")
     else:
         st.html(f'<h3>{heading}</h3><p class="note">{reason}</p>')
 with top_col:
@@ -224,4 +239,5 @@ with st.expander("See the numbers as tables"):
     st.dataframe(top[["rank", "article", "views"]], hide_index=True)
 
 st.caption("Updated daily from Wikimedia's public page-view data (CC0). "
+           "Quotes from Wikipedia ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). "
            "[How it works](https://github.com/Medil11/Wikipedia)")
