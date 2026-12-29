@@ -39,7 +39,7 @@ The dashboard shows the published data until you have loaded some of your own in
 
 ```powershell
 dbt parse --project-dir dbt --profiles-dir dbt
-dagster asset materialize -m wiki_trends.definitions --select "raw_pageviews,raw_monthly_top,kind:dbt" --partition-range "2026-12-13...2026-12-26"
+dagster asset materialize -m wiki_trends.definitions --select "raw_pageviews,raw_monthly_top,kind:dbt,reasons" --partition-range "2026-12-13...2026-12-26"
 ```
 
 Allow about 2 minutes a day; Wikimedia limits each IP address to 3 connections. The first run also takes about
@@ -65,6 +65,9 @@ Wikimedia asks clients to identify themselves: set `WIKI_USER_AGENT` to a name a
   comes from "Deaths in 2025".
 - **A "not found" is not trusted.** Wikimedia's monthly API sometimes answers 404 for a list that exists, so the
   pipeline retries and never saves an incomplete month. A month still missing is left out on both sides of a comparison.
+- **The "why" is a quote, not a guess.** For the five biggest jumps, the pipeline looks in the Wikipedia article for a
+  sentence dated to that day or the two days before (for months and years: to the month with the most views) and shows
+  it as a quote. The sentence may not be the real cause, and when there is none the page says nothing.
 - **Backfills can run in any order.** Reloading a date replaces that date. Spikes are recalculated in full,
   because loading an old day changes the baseline of the days after it.
 - **Late files are expected.** On 20 December 2026 files arrived about 15 hours late. A missing recent hour

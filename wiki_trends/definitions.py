@@ -7,7 +7,7 @@ import duckdb
 import requests
 from dagster_dbt import DbtCliResource, DbtProject, dbt_assets
 
-from wiki_trends import monthly
+from wiki_trends import monthly, reasons
 from wiki_trends.ingest import RAW_DIR, ROOT, USER_AGENT, NotPublishedYet, ingest_day
 
 daily = dg.DailyPartitionsDefinition(start_date="2026-12-01")
@@ -79,10 +79,17 @@ def dbt_models(context: dg.AssetExecutionContext, dbt: DbtCliResource):
     yield from dbt.cli(["build", "--vars", json.dumps(dbt_vars)], context=context).stream()
 
 
+@dg.asset(name="reasons", group_name="explain", kinds={"python", "parquet"}, backfill_policy=one_run,
+          deps=[dg.AssetKey(m) for m in ("mart_spikes", "mart_period_spikes", "mart_period_curves")])
+def spike_reasons() -> dg.MaterializeResult:
+    """For the biggest jumps, the sentence of the article that is dated to those days."""
+    return dg.MaterializeResult(metadata=reasons.update_reasons())
+
+
 daily_job = dg.define_asset_job("daily_trends", selection="*", partitions_def=daily)
 
 defs = dg.Definitions(
-    assets=[raw_pageviews, raw_monthly_top, dbt_models],
+    assets=[raw_pageviews, raw_monthly_top, dbt_models, spike_reasons],
     asset_checks=[matches_official_api],
     jobs=[daily_job],
     # Files are normally complete about 2 hours after midnight UTC; late ones are retried hourly.

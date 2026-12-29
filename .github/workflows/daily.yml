@@ -66,6 +66,10 @@ jobs:
             fi
             day=$(date -u -d "$day +1 day" +%F)
           done
+          if grep -qx reasons.parquet published.txt; then
+            mkdir -p data/marts
+            gh release download data --pattern reasons.parquet --dir data/marts
+          fi
           if grep -q '^monthly-' published.txt; then
             mkdir -p data/raw_monthly
             gh release download data --pattern 'monthly-*.parquet' --dir data/raw_monthly
@@ -77,14 +81,14 @@ jobs:
           DAGSTER_HOME: ${{ github.workspace }}/.dagster
         run: |
           dbt parse --project-dir dbt --profiles-dir dbt
-          dagster asset materialize -m wiki_trends.definitions --select "raw_pageviews,raw_monthly_top,kind:dbt" \
+          dagster asset materialize -m wiki_trends.definitions --select "raw_pageviews,raw_monthly_top,kind:dbt,reasons" \
             --partition-range "${{ steps.plan.outputs.start }}...${{ steps.plan.outputs.end }}"
 
       # Reached only if every test passed. The raw day goes last: it is what marks the day as done.
       - name: Publish
         if: steps.plan.outputs.run
         run: |
-          for mart in period_curves period_spikes period_top spike_hours article_history spikes top_articles; do
+          for mart in reasons period_curves period_spikes period_top spike_hours article_history spikes top_articles; do
             gh release upload data "data/marts/$mart.parquet" --clobber
           done
           for file in data/raw_monthly/*.parquet; do

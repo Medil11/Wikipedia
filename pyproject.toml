@@ -9,6 +9,8 @@ dependencies = [
     "dagster-dbt>=0.29,<1",
     "dbt-duckdb>=1.12,<2",
     "requests>=2.32",
+    "pandas>=2.2",
+    "pyarrow>=17",
 ]
 
 [project.optional-dependencies]

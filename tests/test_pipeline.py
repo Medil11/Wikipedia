@@ -9,7 +9,7 @@ from pathlib import Path
 import duckdb
 import pytest
 
-from wiki_trends import ingest, monthly
+from wiki_trends import ingest, monthly, reasons
 
 DBT_DIR = ingest.ROOT / "dbt"
 FIRST_DAY = date(2026, 1, 1)
@@ -113,6 +113,13 @@ def test_end_to_end(tmp_path, monkeypatch):
     dbt_build("--vars", '{"start_date": "2026-01-03", "end_date": "2026-01-03", "min_list_size": 3}')
     assert query("select * from fct_article_daily order by all") == before
 
+    # The jumps are explained by the dated sentence of their article, and a second run keeps the answers.
+    monkeypatch.setattr(reasons, "fetch_articles", lambda lang, titles: {t: "It came out in June 2025. It was a hit." for t in titles})
+    first = reasons.update_reasons(tmp_path / "marts")
+    assert first["explained"] >= 2 and first["looked_up"] == first["jumps"]
+    second = reasons.update_reasons(tmp_path / "marts")
+    assert second["jumps"] == first["jumps"] and second["looked_up"] < first["looked_up"]
+
 
 def test_failed_hour_leaves_no_partial_day(tmp_path, monkeypatch):
     def missing_last_hour(url, dest):
@@ -127,3 +134,29 @@ def test_failed_hour_leaves_no_partial_day(tmp_path, monkeypatch):
 
     monkeypatch.setattr(ingest, "download", fake_download)
     assert ingest.ingest_day(FIRST_DAY, tmp_path / "raw")["rows"] > 0
+
+
+ARTICLE = """{{Infobox person|died={{Death date|2026|12|22}}}}
+[[File:Portrait.jpg|thumb|Seen on 22 December 2026 in [[Paris]].]]
+'''John Doe Jr.''' (May 31, 1930 – December 22, 2026) was an [[actor|American actor]].<ref>{{cite web|date=22 December 2026}}</ref>
+He lived for {{age|1930}} years until 22 December 2026.
+[[Category:Deaths on 22 December 2026]]"""
+
+
+def test_reason_is_a_whole_clean_sentence():
+    text = reasons.plain_text(ARTICLE)
+    day = [reasons.date_pattern("en", 2026, 12, 22)]
+    assert reasons.find_reason(text, day) == "John Doe Jr. (May 31, 1930 – December 22, 2026) was an American actor."
+    assert reasons.find_reason(text, [reasons.date_pattern("en", 2026, 12, 2)]) is None  # not part of "22"
+
+
+@pytest.mark.parametrize("lang, sentence", [
+    ("de", "Er starb am 22. Dezember 2026 in Berlin."), ("fr", "Il est mort le 22 décembre 2026 à Paris."),
+    ("es", "Murió el 22 de diciembre de 2026 en Madrid."), ("it", "È morto il 22 dicembre 2026 a Roma."),
+    ("pt", "Morreu em 22 de dezembro de 2026 em Lisboa."), ("ru", "Он умер 22 декабря 2026 года в Москве."),
+    ("ja", "彼は2026年12月22日に東京都内の病院で死去したと発表された。"), ("zh", "他于2026年12月22日在北京的一家医院逝世，享年九十六岁。"),
+    ("ar", "توفي في 22 ديسمبر 2026 في القاهرة."),
+])
+def test_dates_are_found_in_every_language(lang, sentence):
+    assert reasons.find_reason(sentence, [reasons.date_pattern(lang, 2026, 12, 22)]) == sentence
+    assert reasons.find_reason(sentence, [reasons.date_pattern(lang, 2026, 12)]) == sentence
